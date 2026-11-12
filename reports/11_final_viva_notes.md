@@ -141,6 +141,34 @@ Automatic drift detection and recalibration, a test that rejects a selected subs
 is within noise, robustness to a contaminated calibration sample, richer features for web and
 botnet attacks, and a paper.
 
+**Q18. Isn't this just retraining on the new data? Why not use an already-trained model?**
+Retraining needs the new network's attack labels; BRACE uses none, only a clean sample and
+unlabelled traffic. We also tested the already-trained model directly: trained on two datasets
+and applied to the third it scores 0.33–0.71 AUC and catches 1–22% of attacks at 1% false
+alarms. Added to BRACE it gives no gain (slightly worse as a third score, unchanged as extra
+features). What carries over to a new network is the procedure, not the model: the same code
+and settings gave 0.968 on a fourth dataset.
+
+**Q19. What about precision and recall? High accuracy is easy when most traffic is benign.**
+We do not report accuracy for that reason; AUC does not depend on the class mix. At a 1%
+false-alarm threshold BRACE has recall 0.80 / 0.78 / 0.96 and precision 0.95 / 0.99 / 1.00 (F1
+0.87 / 0.87 / 0.98). The datasets are attack-heavy (20–76%), which flatters precision: if attacks
+were 1% of traffic, precision at the same threshold would be 0.39–0.48. The fully labelled model
+would be at 0.46–0.48 too, so that is the false-alarm setting, not the method.
+
+**Q20. Does it tell you which type of attack it is?**
+Not by itself; BRACE says attack or benign. We added a typing step and measured the label budget:
+an analyst labels about 120 alarms, and 92–93% (CIC-IDS-2017), 71–72% (UNSW-NB15) and 85–89%
+(TON_IoT) of detected attacks then get the correct type, against 99 / 79 / 98% if every alarm were
+labelled. Frequent types are named well; rare ones (bot, slow DoS, SSH brute force) are missed.
+A type classifier trained on other datasets names 0–9% correctly. Few-label typing itself is
+known practice (active learning); do not present it as our invention.
+
+**Q21. Did you try to fix the drift problem?**
+Yes: calibrating on two clean days instead of one. Ranking improved when attacks are rare (AUC
+0.75 to 0.84 on CIC-IDS-2017), but false alarms stayed at 6–8% and 24–28% against a 1% target.
+Each day in these testbeds has its own traffic mix, so it remains open.
+
 ## 5. Things not to claim
 
 - Do not say BRACE "solves" cross-dataset generalisation. It avoids the transfer problem and
@@ -148,5 +176,7 @@ botnet attacks, and a paper.
 - Do not say the GA is the main source of the improvement. The main source is scoring relative
   to the target's own benign traffic.
 - Do not quote the mid-semester DA-MFS numbers as a positive result.
+- Do not say BRACE identifies attack types without labels. It needs about a hundred labelled alarms.
+- Do not say "no one has ever done this". Say "to our knowledge"; the closest related project (RIFT) reaches the same negative result on transfer.
 - The logo on the report's front page is a placeholder; replace it with the official NSUT logo
   before submission.

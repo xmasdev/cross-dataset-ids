@@ -708,3 +708,254 @@ seeds per config: {('random', 6000, '0.02'): 3, ('random', 6000, 'natural'): 3, 
 |    3000 |                     0.814 |                0.989 |                  0.926 |                          0.061 |                     0.047 |                       0.046 |
 |   10000 |                     0.833 |                0.993 |                  0.936 |                          0.050 |                     0.045 |                       0.051 |
 |   30000 |                     0.838 |              nan     |                  0.940 |                          0.052 |                   nan     |                       0.051 |
+
+
+### T16 pre-trained model alone and combined with BRACE: auc
+
+|                                |   CIC-IDS-2017 |   UNSW-NB15 |   TON_IoT |
+|:-------------------------------|---------------:|------------:|----------:|
+| ('natural', 'src_rf')          |          0.714 |       0.672 |     0.648 |
+| ('natural', 'src_lgbm')        |          0.652 |       0.334 |     0.598 |
+| ('natural', 'brace')           |          0.980 |       0.972 |     0.998 |
+| ('natural', 'brace+src')       |          0.970 |       0.961 |     0.996 |
+| ('natural', 'pu[src-feat]')    |          0.989 |       0.972 |     0.998 |
+| ('natural', 'pu')              |          0.988 |       0.973 |     0.998 |
+| ('natural', 'brace[src-feat]') |          0.980 |       0.971 |     0.998 |
+| ('0.02', 'src_rf')             |          0.714 |       0.672 |     0.648 |
+| ('0.02', 'src_lgbm')           |          0.652 |       0.334 |     0.598 |
+| ('0.02', 'brace')              |          0.867 |       0.929 |     0.993 |
+| ('0.02', 'brace+src')          |          0.868 |       0.913 |     0.989 |
+| ('0.02', 'pu[src-feat]')       |          0.868 |       0.830 |     0.979 |
+| ('0.02', 'pu')                 |          0.862 |       0.828 |     0.976 |
+| ('0.02', 'brace[src-feat]')    |          0.869 |       0.928 |     0.993 |
+
+
+### T16 pre-trained model alone and combined with BRACE: tpr@0.01
+
+|                                |   CIC-IDS-2017 |   UNSW-NB15 |   TON_IoT |
+|:-------------------------------|---------------:|------------:|----------:|
+| ('natural', 'src_rf')          |          0.045 |       0.011 |     0.181 |
+| ('natural', 'src_lgbm')        |          0.048 |       0.009 |     0.216 |
+| ('natural', 'brace')           |          0.802 |       0.781 |     0.959 |
+| ('natural', 'brace+src')       |          0.766 |       0.773 |     0.930 |
+| ('natural', 'pu[src-feat]')    |          0.826 |       0.775 |     0.977 |
+| ('natural', 'pu')              |          0.823 |       0.773 |     0.975 |
+| ('natural', 'brace[src-feat]') |          0.803 |       0.769 |     0.958 |
+| ('0.02', 'src_rf')             |          0.045 |       0.011 |     0.181 |
+| ('0.02', 'src_lgbm')           |          0.048 |       0.009 |     0.216 |
+| ('0.02', 'brace')              |          0.551 |       0.642 |     0.885 |
+| ('0.02', 'brace+src')          |          0.608 |       0.654 |     0.838 |
+| ('0.02', 'pu[src-feat]')       |          0.514 |       0.592 |     0.807 |
+| ('0.02', 'pu')                 |          0.510 |       0.592 |     0.806 |
+| ('0.02', 'brace[src-feat]')    |          0.552 |       0.649 |     0.887 |
+
+
+### T17 attack typing with a label budget: acc_attacks
+
+|                               |   CIC-IDS-2017 |   UNSW-NB15 |   TON_IoT |
+|:------------------------------|---------------:|------------:|----------:|
+| ('active_rf', 20)             |          0.834 |       0.667 |     0.683 |
+| ('active_rf', 40)             |          0.808 |       0.653 |     0.743 |
+| ('active_rf', 60)             |          0.867 |       0.636 |     0.761 |
+| ('active_rf', 120)            |          0.933 |       0.707 |     0.850 |
+| ('cluster_then_label', 10)    |          0.810 |       0.621 |     0.432 |
+| ('cluster_then_label', 20)    |          0.857 |       0.675 |     0.664 |
+| ('cluster_then_label', 30)    |          0.810 |       0.615 |     0.475 |
+| ('cluster_then_label', 40)    |          0.933 |       0.671 |     0.751 |
+| ('cluster_then_label', 60)    |          0.860 |       0.683 |     0.700 |
+| ('cluster_then_label', 120)   |          0.927 |       0.668 |     0.758 |
+| ('cluster_then_label_ga', 20) |          0.722 |       0.628 |     0.575 |
+| ('cluster_then_label_ga', 60) |          0.756 |       0.658 |     0.567 |
+| ('full_labels', 10304)        |          0.989 |     nan     |   nan     |
+| ('full_labels', 10447)        |          0.992 |     nan     |   nan     |
+| ('full_labels', 10501)        |          0.989 |     nan     |   nan     |
+| ('full_labels', 10680)        |          0.988 |     nan     |   nan     |
+| ('full_labels', 10742)        |          0.992 |     nan     |   nan     |
+| ('full_labels', 29393)        |        nan     |       0.789 |   nan     |
+| ('full_labels', 29483)        |        nan     |       0.788 |   nan     |
+| ('full_labels', 29536)        |        nan     |       0.786 |   nan     |
+| ('full_labels', 29840)        |        nan     |       0.789 |   nan     |
+| ('full_labels', 29961)        |        nan     |       0.789 |   nan     |
+| ('full_labels', 39637)        |        nan     |     nan     |     0.981 |
+| ('full_labels', 39665)        |        nan     |     nan     |     0.981 |
+| ('full_labels', 39701)        |        nan     |     nan     |     0.980 |
+| ('full_labels', 39713)        |        nan     |     nan     |     0.981 |
+| ('full_labels', 39804)        |        nan     |     nan     |     0.979 |
+| ('random_1nn', 10)            |          0.715 |       0.601 |     0.470 |
+| ('random_1nn', 20)            |          0.810 |       0.620 |     0.605 |
+| ('random_1nn', 30)            |          0.863 |       0.621 |     0.706 |
+| ('random_1nn', 40)            |          0.872 |       0.648 |     0.736 |
+| ('random_1nn', 60)            |          0.893 |       0.664 |     0.790 |
+| ('random_1nn', 120)           |          0.936 |       0.696 |     0.876 |
+| ('random_rf', 20)             |          0.811 |       0.634 |     0.644 |
+| ('random_rf', 40)             |          0.882 |       0.684 |     0.746 |
+| ('random_rf', 60)             |          0.912 |       0.703 |     0.826 |
+| ('random_rf', 120)            |          0.923 |       0.715 |     0.892 |
+
+
+### T17 attack typing with a label budget: macro_f1
+
+|                               |   CIC-IDS-2017 |   UNSW-NB15 |   TON_IoT |
+|:------------------------------|---------------:|------------:|----------:|
+| ('active_rf', 20)             |          0.340 |       0.255 |     0.520 |
+| ('active_rf', 40)             |          0.438 |       0.258 |     0.604 |
+| ('active_rf', 60)             |          0.491 |       0.279 |     0.646 |
+| ('active_rf', 120)            |          0.606 |       0.320 |     0.756 |
+| ('cluster_then_label', 10)    |          0.256 |       0.183 |     0.302 |
+| ('cluster_then_label', 20)    |          0.337 |       0.253 |     0.502 |
+| ('cluster_then_label', 30)    |          0.256 |       0.208 |     0.339 |
+| ('cluster_then_label', 40)    |          0.477 |       0.270 |     0.623 |
+| ('cluster_then_label', 60)    |          0.337 |       0.284 |     0.536 |
+| ('cluster_then_label', 120)   |          0.478 |       0.288 |     0.620 |
+| ('cluster_then_label_ga', 20) |          0.289 |       0.244 |     0.460 |
+| ('cluster_then_label_ga', 60) |          0.301 |       0.260 |     0.450 |
+| ('full_labels', 10304)        |          0.816 |     nan     |   nan     |
+| ('full_labels', 10447)        |          0.716 |     nan     |   nan     |
+| ('full_labels', 10501)        |          0.823 |     nan     |   nan     |
+| ('full_labels', 10680)        |          0.901 |     nan     |   nan     |
+| ('full_labels', 10742)        |          0.795 |     nan     |   nan     |
+| ('full_labels', 29393)        |        nan     |       0.504 |   nan     |
+| ('full_labels', 29483)        |        nan     |       0.499 |   nan     |
+| ('full_labels', 29536)        |        nan     |       0.465 |   nan     |
+| ('full_labels', 29840)        |        nan     |       0.505 |   nan     |
+| ('full_labels', 29961)        |        nan     |       0.483 |   nan     |
+| ('full_labels', 39637)        |        nan     |     nan     |     0.946 |
+| ('full_labels', 39665)        |        nan     |     nan     |     0.943 |
+| ('full_labels', 39701)        |        nan     |     nan     |     0.945 |
+| ('full_labels', 39713)        |        nan     |     nan     |     0.942 |
+| ('full_labels', 39804)        |        nan     |     nan     |     0.946 |
+| ('random_1nn', 10)            |          0.204 |       0.199 |     0.321 |
+| ('random_1nn', 20)            |          0.249 |       0.221 |     0.470 |
+| ('random_1nn', 30)            |          0.291 |       0.244 |     0.559 |
+| ('random_1nn', 40)            |          0.328 |       0.264 |     0.589 |
+| ('random_1nn', 60)            |          0.337 |       0.277 |     0.652 |
+| ('random_1nn', 120)           |          0.419 |       0.314 |     0.724 |
+| ('random_rf', 20)             |          0.250 |       0.214 |     0.490 |
+| ('random_rf', 40)             |          0.318 |       0.265 |     0.597 |
+| ('random_rf', 60)             |          0.346 |       0.285 |     0.668 |
+| ('random_rf', 120)            |          0.448 |       0.301 |     0.728 |
+
+
+### T17b family-level typing: zero-label transfer vs 60 labels
+
+|                                               |   acc_attacks |   coverage |
+|:----------------------------------------------|--------------:|-----------:|
+| ('cluster_then_label_family', 'CIC-IDS-2017') |         0.926 |      0.999 |
+| ('cluster_then_label_family', 'TON_IoT')      |         0.714 |      0.870 |
+| ('cluster_then_label_family', 'UNSW-NB15')    |         0.348 |      0.234 |
+| ('transfer_family', 'CIC-IDS-2017')           |         0.093 |      0.999 |
+| ('transfer_family', 'TON_IoT')                |         0.003 |      0.870 |
+| ('transfer_family', 'UNSW-NB15')              |         0.003 |      0.234 |
+
+
+### T17c per-type recall, 20 clusters x 3 labels
+
+|                                                  |        n |   recall |
+|:-------------------------------------------------|---------:|---------:|
+| ('CIC-IDS-2017', 'Bot')                          |    11.20 |     0.00 |
+| ('CIC-IDS-2017', 'DDoS')                         |  2273.00 |     0.85 |
+| ('CIC-IDS-2017', 'DoS GoldenEye')                |   169.60 |     0.16 |
+| ('CIC-IDS-2017', 'DoS Hulk')                     |  4114.60 |     0.93 |
+| ('CIC-IDS-2017', 'DoS Slowhttptest')             |    90.00 |     0.00 |
+| ('CIC-IDS-2017', 'DoS slowloris')                |    95.00 |     0.15 |
+| ('CIC-IDS-2017', 'FTP-Patator')                  |   122.80 |     0.47 |
+| ('CIC-IDS-2017', 'Heartbleed')                   |     1.00 |     0.00 |
+| ('CIC-IDS-2017', 'Infiltration')                 |     1.00 |     0.00 |
+| ('CIC-IDS-2017', 'PortScan')                     |  1553.80 |     0.95 |
+| ('CIC-IDS-2017', 'SSH-Patator')                  |    56.80 |     0.00 |
+| ('CIC-IDS-2017', 'Web Attack ï¿½ Brute Force')   |     2.00 |     0.00 |
+| ('CIC-IDS-2017', 'Web Attack ï¿½ Sql Injection') |     1.00 |     0.00 |
+| ('CIC-IDS-2017', 'Web Attack ï¿½ XSS')           |     1.67 |     0.00 |
+| ('CIC-IDS-2017', 'benign')                       |  2044.80 |     0.67 |
+| ('TON_IoT', 'backdoor')                          |  4879.20 |     0.86 |
+| ('TON_IoT', 'benign')                            |   560.00 |     0.06 |
+| ('TON_IoT', 'ddos')                              |  4832.60 |     0.38 |
+| ('TON_IoT', 'dos')                               |  4869.00 |     0.82 |
+| ('TON_IoT', 'injection')                         |  4886.40 |     0.89 |
+| ('TON_IoT', 'mitm')                              |   250.80 |     0.06 |
+| ('TON_IoT', 'password')                          |  4886.60 |     0.79 |
+| ('TON_IoT', 'ransomware')                        |  4854.00 |     1.00 |
+| ('TON_IoT', 'scanning')                          |  4814.00 |     0.08 |
+| ('TON_IoT', 'xss')                               |  4871.60 |     0.80 |
+| ('UNSW-NB15', 'Analysis')                        |   427.40 |     0.05 |
+| ('UNSW-NB15', 'Backdoor')                        |   448.40 |     0.02 |
+| ('UNSW-NB15', 'DoS')                             |  3060.00 |     0.45 |
+| ('UNSW-NB15', 'Exploits')                        |  8187.00 |     0.63 |
+| ('UNSW-NB15', 'Fuzzers')                         |  2038.40 |     0.41 |
+| ('UNSW-NB15', 'Generic')                         | 11648.40 |     0.98 |
+| ('UNSW-NB15', 'Reconnaissance')                  |  2783.20 |     0.31 |
+| ('UNSW-NB15', 'Shellcode')                       |   119.20 |     0.00 |
+| ('UNSW-NB15', 'Worms')                           |    27.00 |     0.00 |
+| ('UNSW-NB15', 'benign')                          |   904.00 |     0.11 |
+
+
+### T18 one vs two clean calibration days: auc
+
+|                                              |   knn_all |   knn_ga |    pu |   fisher_all |   brace |
+|:---------------------------------------------|----------:|---------:|------:|-------------:|--------:|
+| ('CIC-IDS-2017', 'natural', 'one_day')       |     0.796 |    0.818 | 0.974 |        0.950 |   0.953 |
+| ('CIC-IDS-2017', 'natural', 'two_pooled')    |     0.797 |    0.821 | 0.974 |        0.953 |   0.958 |
+| ('CIC-IDS-2017', 'natural', 'two_cross')     |     0.796 |    0.806 | 0.972 |        0.951 |   0.954 |
+| ('CIC-IDS-2017', '0.02', 'one_day')          |     0.796 |    0.740 | 0.743 |        0.788 |   0.751 |
+| ('CIC-IDS-2017', '0.02', 'two_pooled')       |     0.797 |    0.763 | 0.821 |        0.863 |   0.843 |
+| ('CIC-IDS-2017', '0.02', 'two_cross')        |     0.796 |    0.762 | 0.815 |        0.849 |   0.836 |
+| ('CSE-CIC-IDS2018', 'natural', 'one_day')    |     0.623 |    0.567 | 0.776 |        0.767 |   0.759 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_pooled') |     0.640 |    0.650 | 0.764 |        0.762 |   0.777 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_cross')  |     0.623 |    0.585 | 0.763 |        0.761 |   0.769 |
+| ('CSE-CIC-IDS2018', '0.02', 'one_day')       |     0.623 |    0.538 | 0.572 |        0.600 |   0.563 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_pooled')    |     0.640 |    0.596 | 0.609 |        0.637 |   0.623 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_cross')     |     0.623 |    0.608 | 0.609 |        0.638 |   0.637 |
+
+
+### T18 one vs two clean calibration days: fpr@0.01
+
+|                                              |   knn_all |   knn_ga |    pu |   fisher_all |   brace |
+|:---------------------------------------------|----------:|---------:|------:|-------------:|--------:|
+| ('CIC-IDS-2017', 'natural', 'one_day')       |     0.038 |    0.038 | 0.062 |        0.060 |   0.064 |
+| ('CIC-IDS-2017', 'natural', 'two_pooled')    |     0.038 |    0.037 | 0.064 |        0.068 |   0.065 |
+| ('CIC-IDS-2017', 'natural', 'two_cross')     |     0.018 |    0.036 | 0.121 |        0.067 |   0.069 |
+| ('CIC-IDS-2017', '0.02', 'one_day')          |     0.038 |    0.049 | 0.080 |        0.069 |   0.069 |
+| ('CIC-IDS-2017', '0.02', 'two_pooled')       |     0.038 |    0.044 | 0.083 |        0.082 |   0.069 |
+| ('CIC-IDS-2017', '0.02', 'two_cross')        |     0.018 |    0.029 | 0.155 |        0.086 |   0.079 |
+| ('CSE-CIC-IDS2018', 'natural', 'one_day')    |     0.085 |    0.201 | 0.281 |        0.239 |   0.251 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_pooled') |     0.081 |    0.142 | 0.269 |        0.252 |   0.243 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_cross')  |     0.127 |    0.188 | 0.276 |        0.253 |   0.243 |
+| ('CSE-CIC-IDS2018', '0.02', 'one_day')       |     0.085 |    0.191 | 0.307 |        0.287 |   0.278 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_pooled')    |     0.081 |    0.186 | 0.294 |        0.267 |   0.274 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_cross')     |     0.127 |    0.199 | 0.305 |        0.281 |   0.285 |
+
+
+### T18 one vs two clean calibration days: fpr@0.05
+
+|                                              |   knn_all |   knn_ga |    pu |   fisher_all |   brace |
+|:---------------------------------------------|----------:|---------:|------:|-------------:|--------:|
+| ('CIC-IDS-2017', 'natural', 'one_day')       |     0.092 |    0.109 | 0.116 |        0.117 |   0.115 |
+| ('CIC-IDS-2017', 'natural', 'two_pooled')    |     0.083 |    0.101 | 0.168 |        0.132 |   0.130 |
+| ('CIC-IDS-2017', 'natural', 'two_cross')     |     0.029 |    0.078 | 0.257 |        0.213 |   0.156 |
+| ('CIC-IDS-2017', '0.02', 'one_day')          |     0.092 |    0.111 | 0.136 |        0.131 |   0.133 |
+| ('CIC-IDS-2017', '0.02', 'two_pooled')       |     0.083 |    0.099 | 0.169 |        0.148 |   0.141 |
+| ('CIC-IDS-2017', '0.02', 'two_cross')        |     0.029 |    0.096 | 0.259 |        0.229 |   0.204 |
+| ('CSE-CIC-IDS2018', 'natural', 'one_day')    |     0.250 |    0.273 | 0.346 |        0.336 |   0.340 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_pooled') |     0.245 |    0.276 | 0.337 |        0.326 |   0.323 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_cross')  |     0.244 |    0.254 | 0.339 |        0.328 |   0.327 |
+| ('CSE-CIC-IDS2018', '0.02', 'one_day')       |     0.250 |    0.278 | 0.356 |        0.353 |   0.356 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_pooled')    |     0.245 |    0.279 | 0.357 |        0.343 |   0.351 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_cross')     |     0.244 |    0.267 | 0.362 |        0.357 |   0.355 |
+
+
+### T18 one vs two clean calibration days: tpr@0.01
+
+|                                              |   knn_all |   knn_ga |    pu |   fisher_all |   brace |
+|:---------------------------------------------|----------:|---------:|------:|-------------:|--------:|
+| ('CIC-IDS-2017', 'natural', 'one_day')       |     0.420 |    0.590 | 0.820 |        0.798 |   0.804 |
+| ('CIC-IDS-2017', 'natural', 'two_pooled')    |     0.354 |    0.599 | 0.864 |        0.805 |   0.809 |
+| ('CIC-IDS-2017', 'natural', 'two_cross')     |     0.132 |    0.577 | 0.955 |        0.808 |   0.804 |
+| ('CIC-IDS-2017', '0.02', 'one_day')          |     0.420 |    0.347 | 0.532 |        0.540 |   0.535 |
+| ('CIC-IDS-2017', '0.02', 'two_pooled')       |     0.354 |    0.462 | 0.478 |        0.550 |   0.537 |
+| ('CIC-IDS-2017', '0.02', 'two_cross')        |     0.132 |    0.217 | 0.595 |        0.543 |   0.557 |
+| ('CSE-CIC-IDS2018', 'natural', 'one_day')    |     0.111 |    0.338 | 0.897 |        0.582 |   0.555 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_pooled') |     0.138 |    0.343 | 0.844 |        0.535 |   0.521 |
+| ('CSE-CIC-IDS2018', 'natural', 'two_cross')  |     0.129 |    0.333 | 0.886 |        0.616 |   0.596 |
+| ('CSE-CIC-IDS2018', '0.02', 'one_day')       |     0.111 |    0.135 | 0.241 |        0.344 |   0.264 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_pooled')    |     0.138 |    0.135 | 0.109 |        0.186 |   0.267 |
+| ('CSE-CIC-IDS2018', '0.02', 'two_cross')     |     0.129 |    0.256 | 0.165 |        0.258 |   0.360 |

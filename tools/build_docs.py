@@ -1,6 +1,6 @@
-"""Markdown -> PDF (pandoc -> typst) plus DOCX, or PPTX for files with "presentation" in the name.
+"""Markdown -> PDF (pandoc -> typst) plus DOCX. The slide deck is built separately by tools/build_final_deck.py.
 
-    python tools/build_docs.py reports/09_final_report.md reports/10_final_presentation.md
+    python tools/build_docs.py reports/09_final_report.md
 """
 import sys, os, pypandoc, typst
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -13,9 +13,7 @@ for src in [a for a in sys.argv[1:] if a.endswith(".md")]:
         args = ["--standalone", "--columns=200"] + ([] if slides else ["-V", "papersize=a4", "-V", "margin.x=2.2cm", "-V", "margin.y=2.2cm", "-V", "fontsize=10.5pt"])
         pypandoc.convert_file(base + ".md", "typst", outputfile=typ, extra_args=args)
         typst.compile(typ, output=base + ".pdf"); os.remove(typ)
-        if slides:
-            import build_pptx; build_pptx.build(base + ".md")
-        elif "--no-docx" not in sys.argv:
+        if "--no-docx" not in sys.argv and not slides:
             pypandoc.convert_file(base + ".md", "docx", outputfile=base + ".docx")
         print("built", base)
     finally:

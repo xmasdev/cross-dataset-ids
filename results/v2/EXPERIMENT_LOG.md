@@ -126,3 +126,32 @@ robustness, SHAP/UMAP, native/payload-feature ablation, safe-selection rule, NSG
 Build: `python tools/build_docs.py <file.md>`; PPTX via `tools/build_pptx.py`.
 Open items for the team: replace the placeholder NSUT logo; submission date on the front page is "November 2026";
 nothing is committed to git.
+
+## 2026-11-13 — pre-trained hybrid (`12_pretrained_hybrid.py`, 5 seeds, natural and 2%)
+Model trained with labels on the two other datasets: RF 0.714/0.672/0.648 AUC alone, LightGBM 0.652/0.334/0.598.
+As a third p-value in the fusion: slightly worse than BRACE (up to -0.016 AUC). As extra features of the
+benign-vs-unlabelled classifier: no change (within 0.002). Report section 10.12, Table 15. Not committed yet.
+Open question to the user: the registered project title may be "Bridging the Generalization Gap: Multi-Dataset
+Evaluation and Metaheuristic Optimization for Robust Intrusion Detection System"; documents still carry the mid-semester title.
+
+## 2026-11-13 — attack typing, drift attempt, second literature pass
+- `13_attack_typing.py` (5 seeds): BRACE alarms at 5% FPR, half as labelling pool, half for evaluation, fine-grained types.
+  Share of detected attacks typed correctly (CIC17 / UNSW / TON): 120 random labels + RF 0.923 / 0.715 / 0.892;
+  active learning 0.933 / 0.707 / 0.850; 40 cluster-centre labels 0.933 / 0.671 / 0.751; all labels (RF) 0.990 / 0.788 / 0.980;
+  zero-label family classifier from the other two datasets 0.093 / 0.003 / 0.003. GA-on-silhouette clustering is worse.
+  (First run used multi-class LightGBM as the all-labels reference; it diverged on two seeds and was replaced by RF.)
+- `14_drift_calibration.py` (3 seeds): one vs two clean calibration days. FPR at a 1% target stays 6-8% (CIC17) and
+  24-28% (CIC18); AUC at 2% prevalence on CIC17 improves 0.751 -> 0.843. Negative result for FPR control.
+- Literature: nothing named BRACE in IDS; closest relative is the RIFT GitHub project (vinhqdang/cross_ids), which
+  transfers a source classifier with benign-anchored normalisation and sign-consistent features and reports that
+  transfer is not repaired. Active learning for NIDS: Ziai, arXiv:1904.01555. Both cited ([35], [36]).
+- Report sections 10.9 (Table 13b), 10.12, 10.13 added; slides 23; viva Q18-Q21. Not committed after e7e5355.
+
+## 2026-11-13 — presentation deck and plain-language guide
+- Deck rebuilt as a designed 26-slide PowerPoint with native charts and speaker notes: `tools/build_final_deck.py`
+  (+ `tools/deckkit.py`, which also draws a preview of every slide so layout can be checked without PowerPoint).
+  `reports/10_final_presentation.pdf` is made from those previews (charts redrawn, not the native ones).
+  The old markdown slide source and `tools/build_pptx.py` were removed. LibreOffice was not available, so the
+  .pptx has been schema-validated and previewed but never opened in real PowerPoint by me.
+- `reports/12_plain_language_guide.{md,pdf}`: jargon-free explanation with a 10-minute presenting plan.
+- User rule: anything installed must be temporary, not on their machine (validator helper went to the temp folder).

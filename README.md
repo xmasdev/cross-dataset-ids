@@ -21,6 +21,9 @@ external validation set.
    own unlabelled stream: benign-anchored features, a kNN distance score on a feature subset
    chosen by a genetic algorithm with a **label-free fitness**, a benign-vs-unlabelled
    classifier, and a calibrated fusion of the two. No source data and no attack label is used.
+5. **Knowledge from other datasets helped at no stage**: a pre-trained model adds nothing to
+   BRACE and names 0–9% of attack types; with about a hundred labelled alarms, 71–93% of
+   detected attacks are typed correctly.
 
 Full results, limitations included, are in `reports/09_final_report.md` (PDF and DOCX alongside).
 
@@ -50,10 +53,13 @@ Full results, limitations included, are in `reports/09_final_report.md` (PDF and
 │   ├── 08_supervised_fs_revisited.py
 │   ├── 09_final.py                   # the frozen method and its ablations
 │   ├── 10_figures.py, 11_tables.py
+│   ├── 12_pretrained_hybrid.py       # does a model trained elsewhere add anything?
+│   ├── 13_attack_typing.py           # naming the attack type from a few labels
+│   ├── 14_drift_calibration.py       # one vs two clean calibration days
 │   └── x02_lowprev_probe.py          # development probe on separate seeds
 ├── results/v2/               # CSV outputs, TABLES.md (every number in the report), EXPERIMENT_LOG.md
 ├── reports/                  # reports, slides, figures (md + pdf + docx/pptx)
-├── tools/build_docs.py       # markdown -> pdf / docx / pptx
+├── tools/                    # build_docs.py (markdown -> pdf/docx), build_final_deck.py + deckkit.py (slides)
 ├── src/*.py                  # mid-semester scripts (kept for reference)
 └── requirements.txt
 ```
@@ -86,7 +92,11 @@ python experiments/09_final.py --protocol temporal --datasets CIC-IDS-2017 --tag
 python experiments/09_final.py --datasets CSE-CIC-IDS2018 --tag _external
 python experiments/03_benign_detectors.py --seeds 2
 python experiments/10_figures.py && python experiments/11_tables.py
-python tools/build_docs.py reports/09_final_report.md reports/10_final_presentation.md
+python experiments/12_pretrained_hybrid.py --seeds 5
+python experiments/13_attack_typing.py --seeds 5
+python experiments/14_drift_calibration.py --seeds 3
+python tools/build_docs.py reports/09_final_report.md
+python tools/build_final_deck.py
 ```
 
 A CUDA GPU is used for the kNN scorer when available; everything also runs on CPU, more slowly.
@@ -96,8 +106,9 @@ A CUDA GPU is used for the kNN scorer when available; everything also runs on CP
 | File | Content |
 |---|---|
 | `reports/09_final_report.md` | End-semester report |
-| `reports/10_final_presentation.md` | End-semester slides |
-| `reports/11_final_viva_notes.md` | Plain-language explanation and likely viva questions |
+| `reports/10_final_presentation.pptx` | End-semester slides (26, with speaker notes; `.pdf` fallback alongside) |
+| `reports/11_final_viva_notes.md` | Numbers to remember and 21 likely viva questions with answers |
+| `reports/12_plain_language_guide.md` | The whole project explained without jargon, with a presenting plan |
 | `reports/01`–`08` | Mid-semester documents (dataset report, literature review, mid-semester report and slides) |
 | `results/v2/TABLES.md` | Every table, generated from the result CSVs |
 

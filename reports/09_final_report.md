@@ -220,7 +220,10 @@ DI-NIDS [13] learns domain-invariant features adversarially from several source 
 and Deep CORAL [28] align feature covariances, DANN [27] aligns distributions with a domain
 discriminator, and KRDA [16] uses a transport map. All of these still transfer a decision boundary
 learned on the source. Han et al. [25] address the drift of *normal* traffic over time on one
-network. We include CORAL, Deep CORAL, DANN and three per-dataset normalisations as baselines.
+network. We include CORAL, Deep CORAL, DANN and three per-dataset normalisations as baselines. An
+open-source project, RIFT [35], normalises each dataset against its benign traffic, keeps only
+features whose direction agrees across sources and applies a source-trained classifier; its own
+summary is that transfer fails and the method does not repair it, which agrees with our findings.
 
 ### 4.4 Metaheuristic feature selection for NIDS
 
@@ -240,7 +243,7 @@ p-values with a guaranteed false-alarm rate, using a held-out clean sample, and 
 al. [20] combine the two ideas with false-discovery-rate control. Siddiquee et al. [21] use the
 AUC between a clean set and an unlabelled set to select models in medical imaging. Dilworth and
 Gudla [26] survey positive-unlabelled learning in security, where it is normally applied with
-*known attacks* as the labelled class. We apply these ideas in the opposite direction (benign is
+*known attacks* as the labelled class. Active learning reduces the labels needed to classify attacks [36]. We apply these ideas in the opposite direction (benign is
 the labelled class), to the cross-dataset NIDS problem, and extend the label-free criterion to a
 tail-weighted form that a metaheuristic can optimise.
 
@@ -580,6 +583,30 @@ The false-alarm rate is controlled as designed: over all 120 runs of Section 10.
 rate of BRACE averages 1.1% at a 1% target and 5.1% at a 5% target (worst single run 2.0% and
 6.7%).
 
+**Precision and recall.** AUC does not depend on the class mix, but precision does, so we report
+it separately (Table 8b). With the alarm threshold set for 1% false alarms and the attack share
+of each dataset, BRACE has precision 0.95 / 0.99 / 1.00 and recall 0.80 / 0.78 / 0.96 (F1 0.87 /
+0.87 / 0.98). These datasets contain far more attacks than real traffic (20–76%), which flatters
+precision. If attacks were 1% of the traffic, the same detector at the same threshold would have
+precision 0.44 / 0.39 / 0.48, because 1% false alarms on the 99% of benign flows is then as many
+alerts as the attacks themselves. The model that has the target's labels is in the same position
+(0.48 / 0.46 / 0.48): this is a property of the false-alarm setting, not of the method, and an
+operator facing rare attacks has to run at a lower false-alarm rate.
+
+**Table 8b. Precision / recall / F1 at a 1% false-alarm threshold (5 seeds, 6,000 calibration
+flows).**
+
+| Method | Attack share | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
+|---|---|---|---|---|
+| kNN, all features | dataset's own | 0.89 / 0.30 / 0.44 | 0.99 / 0.49 / 0.66 | 1.00 / 0.67 / 0.80 |
+| **BRACE** | dataset's own | **0.95 / 0.80 / 0.87** | **0.99 / 0.78 / 0.87** | **1.00 / 0.96 / 0.98** |
+| Supervised on target labels | dataset's own | 0.96 / 0.93 / 0.94 | 0.99 / 0.85 / 0.92 | 1.00 / 1.00 / 1.00 |
+| BRACE | 1% (projected) | 0.44 / 0.80 / 0.57 | 0.39 / 0.78 / 0.52 | 0.48 / 0.96 / 0.64 |
+| Supervised on target labels | 1% (projected) | 0.48 / 0.93 / 0.63 | 0.46 / 0.85 / 0.60 | 0.48 / 1.00 / 0.65 |
+
+The projected rows apply the measured detection and false-alarm rates to a 1% attack share; the
+area under the precision-recall curve at the datasets' own mix is 0.942 / 0.986 / 0.999 for BRACE.
+
 ### 10.5 How many attacks must the unlabelled stream contain?
 
 The classifier of Step 4 learns from the attacks hidden in the unlabelled stream. Real traffic
@@ -768,6 +795,26 @@ In practice it means the calibration sample must be recent and must cover the sa
 services as the monitored traffic, and it must be refreshed. Detecting the drift and
 recalibrating automatically [25] is the first item of future work.
 
+**An attempted fix: a second clean day.** We tested whether a second clean period helps, still
+without attack labels (CIC-IDS-2017: Monday and Tuesday benign, streams from Wednesday to
+Friday; CSE-CIC-IDS2018: the first two days, streams from the other seven; 3 seeds). The
+calibration set was either all from day A, a mix of days A and B, or split so that the reference
+set comes from A and the threshold set from B, which puts one day of ordinary change inside the
+threshold.
+
+**Table 13b. BRACE with one or two clean calibration days (ROC AUC / false-alarm rate obtained at
+a 1% target).**
+
+| Calibration | CIC-IDS-2017, natural share | CIC-IDS-2017, 2% | CSE-CIC-IDS2018, natural share | CSE-CIC-IDS2018, 2% |
+|---|---|---|---|---|
+| One day | 0.953 / 6.4% | 0.751 / 6.9% | 0.759 / 25.1% | 0.563 / 27.8% |
+| Two days, mixed | 0.958 / 6.5% | 0.843 / 6.9% | 0.777 / 24.3% | 0.623 / 27.4% |
+| Two days, reference from A and threshold from B | 0.954 / 6.9% | 0.836 / 7.9% | 0.769 / 24.3% | 0.637 / 28.5% |
+
+A second day improves the ranking when attacks are rare (0.751 to 0.843 on CIC-IDS-2017) but
+does not restore the false-alarm rate in either dataset. In these testbeds each day has its own
+benign traffic mix, so one extra day does not describe the next. The problem remains open.
+
 ### 10.10 Choice of the benign-only detector, feature pool and calibration size
 
 ![Thirteen detectors fitted on benign flows of the target only (30 features, benign-anchored quantiles, 2 seeds).](figures/v2_detectors.png){width=75%}
@@ -805,6 +852,72 @@ Across the whole range of conditions the fusion is significantly better than eit
 parts, and neither part is better than the other on average (p = 0.93): each wins where the
 other fails, which is the case for combining them.
 
+### 10.12 Does a model trained on other datasets add anything?
+
+A natural objection is that BRACE discards everything learned on other networks. We tested
+whether that knowledge helps. For each target, a random forest and a LightGBM model were trained
+with labels on the two other datasets (each anchored to its own benign quantiles) and then used
+on the target in three ways: on their own, as a third p-value in the fusion, and as two extra
+input features of the benign-versus-unlabelled classifier, which lets it use them in either
+direction.
+
+**Table 15. Pre-trained models on the target, alone and combined with BRACE (5 seeds, 6,000
+calibration flows; ROC AUC, natural attack share / 2% attack share).**
+
+| Method | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
+|---|---|---|---|
+| Pre-trained random forest alone | 0.714 | 0.672 | 0.648 |
+| Pre-trained LightGBM alone | 0.652 | 0.334 | 0.598 |
+| BRACE (no source data) | 0.980 / 0.867 | 0.972 / 0.929 | 0.998 / 0.993 |
+| BRACE + pre-trained p-value | 0.970 / 0.868 | 0.961 / 0.913 | 0.996 / 0.989 |
+| BRACE with pre-trained scores as features | 0.980 / 0.869 | 0.971 / 0.928 | 0.998 / 0.993 |
+
+The pre-trained models reach 0.33–0.71 AUC on their own and detect 1–22% of attacks at 1% false
+alarms. Added to the fusion they lower the AUC slightly (by up to 0.016); offered as features
+they change nothing (within 0.002). On these datasets a model trained elsewhere carries no
+information about the target that its own benign and unlabelled traffic does not already
+provide.
+
+### 10.13 Naming the attack type with a small number of labels
+
+BRACE answers "attack or benign". Naming the type needs examples of each type, which the target
+does not have, so we measured how few are needed. BRACE is run without labels, its alarms at a 5%
+false-alarm threshold are split in two halves, an analyst labels a small number of alarms from
+the first half with the dataset's own fine-grained type (12, 10 and 10 classes including "benign"
+for false alarms), a classifier is trained on those, and every alarm of the second half is typed.
+
+**Table 16. Share of detected attacks that receive the correct type (5 seeds).**
+
+| Labels from the analyst | How the labelled alarms are chosen | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
+|---|---|---|---|---|
+| 0 | none: classifier trained on the two other datasets | 0.09 | 0.00 | 0.00 |
+| 20 | random | 0.81 | 0.63 | 0.64 |
+| 40 | random | 0.88 | 0.68 | 0.75 |
+| 40 | one flow at the centre of each of 40 clusters | 0.93 | 0.67 | 0.75 |
+| 120 | random | 0.92 | 0.72 | 0.89 |
+| 120 | active learning (least certain alarms) | 0.93 | 0.71 | 0.85 |
+| all (10,000–40,000) | – | 0.99 | 0.79 | 0.98 |
+
+- **About a hundred labels are enough to type most detected attacks**: 92–93% on CIC-IDS-2017,
+  71–72% on UNSW-NB15 and 85–89% on TON_IoT, against 99%, 79% and 98% with every alarm labelled.
+  UNSW-NB15 is limited by the features: its categories overlap even with full labels.
+- **Knowledge from other datasets does not name attacks either.** A type classifier trained on
+  the two other datasets gives the right family to 9%, 0.3% and 0.3% of detected attacks, on the
+  families the datasets share. This matches Sections 10.1 and 10.12.
+- **Frequent types are named well, rare types are not.** With 60 labels, DoS Hulk (93%), port
+  scan (95%), DDoS (85%), ransomware (100%), injection (89%) and backdoor (86%) are recognised;
+  bot traffic, slow DoS variants and SSH brute force are absorbed into larger neighbours. Macro-F1
+  at 120 labels is 0.45–0.61 / 0.30–0.32 / 0.73–0.76, against 0.81 / 0.49 / 0.94 with all labels.
+- **How the labelled alarms are chosen matters little for accuracy.** Clustering and active
+  learning do not beat random choice in accuracy; active learning does find rare types better
+  (macro-F1 0.61 against 0.45 on CIC-IDS-2017). A GA that selected the clustering features by
+  silhouette score made typing worse (0.72 against 0.86 at 20 labels on CIC-IDS-2017): a compact
+  clustering is not the same as a clustering by attack type.
+
+Typing from few labels is established practice [36]; the point here is the size of the budget
+when it sits on top of a detector that needed no labels: zero attack labels to detect, about a
+hundred to name.
+
 ## 11. Limitations
 
 1. **Benign drift.** When the calibration sample is from a different day, false alarms rise to
@@ -819,7 +932,8 @@ other fails, which is the case for combining them.
 5. **The GA's contribution inside the fused detector is small** (+0.007 detection at 1% false
    alarms). Its clear benefit is for the benign-only kNN score at low false-alarm rates, and
    on CSE-CIC-IDS2018 it lowered that score's AUC.
-6. **Scope.** Binary detection only; 30 flow-level features without payload or TCP flags; four
+6. **Scope.** Detection is binary; naming the type needs about a hundred labelled alarms and
+   misses rare types (Section 10.13). 30 flow-level features without payload or TCP flags; four
    public testbed datasets, not production traffic. The random-split protocol is optimistic
    about drift, as item 1 shows.
 7. **Reduced runs.** The mid-semester re-examination used two seeds for two representations and
@@ -851,13 +965,19 @@ other fails, which is the case for combining them.
 6. The method depends on benign calibration traffic that matches the monitored traffic. Under
    day-to-day drift its false-alarm guarantee fails. This is its main open problem.
 
+7. Knowledge from other datasets helped at no stage: not for detection (0.33–0.71 AUC, no gain
+   when added to BRACE) and not for naming attack types (0–9% correct). What carries over to a
+   new network is the procedure. With about a hundred labelled alarms, 71–93% of detected
+   attacks are also given the correct type.
+
 **Future work.**
 
-- Drift detection and rolling recalibration of the benign sample.
+- Drift detection and rolling recalibration of the benign sample; a second clean day was tried
+  and is not enough.
 - A statistical test that accepts a selected subset only when its fitness gain exceeds the
   sampling noise, to remove the losses at very low attack shares.
 - Robustness to attacks inside the calibration sample.
-- Richer features (payload, TCP state) for web and botnet attacks; multi-class attribution.
+- Richer features (payload, TCP state) for web and botnet attacks and for rare attack types.
 - The exhaustive fitness-landscape study and larger optimiser comparison.
 - Writing the results up as a research paper.
 
@@ -966,6 +1086,11 @@ CICIDS2017 case study," in *Proc. IEEE Security and Privacy Workshops*, 2021.
 [34] D. Arp et al., "Dos and don'ts of machine learning in computer security," in *Proc. USENIX
 Security Symposium*, 2022.
 
+[35] V. Q. Dang, "cross_ids: Cross dataset intrusion detection systems (RIFT)," GitHub
+repository, github.com/vinhqdang/cross_ids, accessed November 2026.
+
+[36] A. Ziai, "Active learning for network intrusion detection," arXiv:1904.01555, 2019.
+
 ```{=typst}
 #pagebreak()
 ```
@@ -985,8 +1110,12 @@ python experiments/07_optimisers.py --part B --runs 3 --budget 300 --fitness pu_
 python experiments/09_final.py --protocol temporal --datasets CIC-IDS-2017 --tag _temporal
 python experiments/09_final.py --datasets CSE-CIC-IDS2018 --tag _external
 python experiments/03_benign_detectors.py --seeds 2
+python experiments/12_pretrained_hybrid.py --seeds 5    # Section 10.12
+python experiments/13_attack_typing.py --seeds 5       # Section 10.13
+python experiments/14_drift_calibration.py --seeds 3   # Table 13b
 python experiments/10_figures.py && python experiments/11_tables.py
-python tools/build_docs.py reports/09_final_report.md reports/10_final_presentation.md
+python tools/build_docs.py reports/09_final_report.md
+python tools/build_final_deck.py                       # slides (.pptx and .pdf)
 ```
 
 Every number in this report is in `results/v2/TABLES.md`, which is generated from the CSV files
