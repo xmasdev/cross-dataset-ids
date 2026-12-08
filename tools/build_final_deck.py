@@ -79,7 +79,7 @@ s = deck.slide("Evaluating and Improving Cross-Dataset Generalization of Machine
 s.text(0.6, 3.45, 11.6, 0.4, "Detecting attacks on a network the model has never seen, without attack labels", size=20, color="8FD3D9")
 for i, (nm, roll) in enumerate([("Shivam Chauhan", "2023UIN3323"), ("Shantanu Agarwal", "2023UIN3330"), ("Deepesh", "2023UIN3358")]):
     s.rect(0.6 + i * 3.95, 4.5, 3.65, 1.1, NAVY2); s.text(0.85 + i * 3.95, 4.62, 3.2, 0.4, nm, size=18, bold=True, color="FFFFFF"); s.text(0.85 + i * 3.95, 5.07, 3.2, 0.3, roll, size=13, color="9FB3C4")
-s.text(0.6, 6.05, 12, 0.6, ["**Supervisor:** Dr. Preeti Bansal", "Department of Information Technology  ·  Netaji Subhas University of Technology, New Delhi"], size=14, color="C9D6E2", gap=4)
+s.text(0.6, 6.05, 12, 0.6, ["**Supervisor:** Dr. Priti Bansal", "Department of Information Technology  ·  Netaji Subhas University of Technology, New Delhi"], size=14, color="C9D6E2", gap=4)
 
 # ======================================================================================= 2. problem
 s = deck.slide("A detector that scores 99% fails on a new network", tag="THE PROBLEM",

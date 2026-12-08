@@ -27,7 +27,7 @@
 
 **Under the supervision of**
 
-**Dr. Preeti Bansal**
+**Dr. Priti Bansal**
 
 ```{=typst}
 #v(0.9cm)

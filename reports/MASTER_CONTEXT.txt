@@ -17,7 +17,7 @@
 - **Course:** B.Tech. Project – I (IT1/IT2/ITNS), Mid-Semester Evaluation
 - **Department:** Department of Information Technology
 - **University:** Netaji Subhas University of Technology (NSUT), Dwarka, New Delhi
-- **Supervisor:** Dr. Preeti Bansal
+- **Supervisor:** Dr. Priti Bansal
 - **Students (in this order):**
   1. Shivam Chauhan — 2023UIN3323
   2. Shantanu Agarwal — 2023UIN3330

@@ -1,7 +1,7 @@
 ---
 title: "Evaluating and Improving Cross-Dataset Generalization of Machine-Learning-Based Intrusion Detection Systems"
 subtitle: "B.Tech. Project – I | Mid-Semester Evaluation"
-author: "Shivam Chauhan (2023UIN3323) · Shantanu Agarwal (2023UIN3330) · Deepesh (2023UIN3358) — Supervisor: Dr. Preeti Bansal | Dept. of Information Technology, NSUT"
+author: "Shivam Chauhan (2023UIN3323) · Shantanu Agarwal (2023UIN3330) · Deepesh (2023UIN3358) — Supervisor: Dr. Priti Bansal | Dept. of Information Technology, NSUT"
 date: "30 September 2026"
 ---
 

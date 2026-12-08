@@ -5,7 +5,7 @@ intrusion detection systems across CIC-IDS-2017, UNSW-NB15, and TON_IoT, using
 metaheuristic/bio-inspired optimization for transferable feature selection.
 
 **Team:** Shivam Chauhan (2023UIN3323), Shantanu Agarwal (2023UIN3330), Deepesh (2023UIN3358)
-**Supervisor:** Dr. Preeti Bansal — Department of Information Technology, NSUT
+**Supervisor:** Dr. Priti Bansal — Department of Information Technology, NSUT
 
 ---
 

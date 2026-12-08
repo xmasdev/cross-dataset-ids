@@ -18,7 +18,7 @@
 
 **Under the supervision of**
 
-**Dr. Preeti Bansal**
+**Dr. Priti Bansal**
 
 <br>
 

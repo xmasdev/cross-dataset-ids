@@ -105,7 +105,8 @@ A CUDA GPU is used for the kNN scorer when available; everything also runs on CP
 
 | File | Content |
 |---|---|
-| `reports/09_final_report.md` | End-semester report |
+| `reports/13_BTP_final_report.md` | **Final project report** (both phases, the audit, BRACE, all comparisons; 12 references). Built by `tools/build_project_report.py` |
+| `reports/09_final_report.md` | Longer technical report with the full reference list (source for chapters 9–13 of the final report) |
 | `reports/10_final_presentation.pptx` | End-semester slides (26, with speaker notes; `.pdf` fallback alongside) |
 | `reports/11_final_viva_notes.md` | Numbers to remember and 21 likely viva questions with answers |
 | `reports/12_plain_language_guide.md` | The whole project explained without jargon, with a presenting plan |
@@ -115,4 +116,4 @@ A CUDA GPU is used for the kNN scorer when available; everything also runs on CP
 ## Team
 
 Shivam Chauhan (2023UIN3323), Shantanu Agarwal (2023UIN3330), Deepesh (2023UIN3358).
-Supervisor: Dr. Preeti Bansal.
+Supervisor: Dr. Priti Bansal.

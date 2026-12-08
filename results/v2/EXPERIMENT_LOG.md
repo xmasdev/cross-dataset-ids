@@ -173,3 +173,9 @@ Evaluation and Metaheuristic Optimization for Robust Intrusion Detection System"
 - GPU note: another application (Discord) held ~3.8 GB of the 6 GB GPU and caused OOM; `XIDS_KNN_CHUNK` env var
   (src/xids/knn.py) reduces the kNN chunk size; runs resume from their CSV.
 - Report, slides (data-driven numbers now), guide, viva notes (Q8 rewritten, Q22 added) and README updated.
+
+## 2026-12-09 — consolidated final report
+- `reports/13_BTP_final_report.{md,pdf,docx}` (33 pages): both phases, the audit, BRACE, all comparisons, 12 references.
+  Built by `tools/build_project_report.py` from `reports/_front.md` (new chapters 1–8) + chapters of `09_final_report.md`.
+- New infographics: `experiments/16_report_figures.py` -> `reports/figures/r_*.png`.
+- Supervisor name corrected to Dr. Priti Bansal in every document.
