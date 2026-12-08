@@ -156,7 +156,8 @@ class Slide:
         im = Image.open(path); iw, ih = im.size; sc = min(w / iw, h / ih); pw, ph = iw * sc, ih * sc; x0, y0 = x + (w - pw) / 2, y + (h - ph) / 2
         pic = self.s.shapes.add_picture(path, Inches(x0), Inches(y0), Inches(pw), Inches(ph))
         pic._element.xpath(".//p:cNvPr")[0].set("descr", alt)
-        self.img.paste(im.convert("RGB").resize((px(pw), px(ph))), (px(x0), px(y0)))
+        im = im.convert("RGBA"); bg = Image.new("RGBA", im.size, (255, 255, 255, 255)); bg.alpha_composite(im)   # transparent PNGs preview on white
+        self.img.paste(bg.convert("RGB").resize((px(pw), px(ph))), (px(x0), px(y0)))
 
     # ------------------------------------------------------------------ charts
     def _style(self, chart, legend, lab_size):
