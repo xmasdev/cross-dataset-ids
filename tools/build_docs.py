@@ -10,7 +10,8 @@ for src in [a for a in sys.argv[1:] if a.endswith(".md")]:
     cwd = os.getcwd(); os.chdir(d)
     try:
         typ = base + ".typ"
-        args = ["--standalone", "--columns=200"] + ([] if slides else ["-V", "papersize=a4", "-V", "margin.x=2.2cm", "-V", "margin.y=2.2cm", "-V", "fontsize=10.5pt"])
+        own_page = "#set page(" in open(base + ".md").read()[:400]   # the document sets its own page layout: no pandoc template
+        args = ([] if own_page else ["--standalone"]) + ["--columns=200"] + ([] if slides or own_page else ["-V", "papersize=a4", "-V", "margin.x=2.2cm", "-V", "margin.y=2.2cm", "-V", "fontsize=10.5pt"])
         pypandoc.convert_file(base + ".md", "typst", outputfile=typ, extra_args=args)
         typst.compile(typ, output=base + ".pdf"); os.remove(typ)
         if "--no-docx" not in sys.argv and not slides:

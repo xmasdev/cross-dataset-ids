@@ -105,7 +105,7 @@ A CUDA GPU is used for the kNN scorer when available; everything also runs on CP
 
 | File | Content |
 |---|---|
-| `reports/13_BTP_final_report.md` | **Final project report** (both phases, the audit, BRACE, all comparisons; 12 references). Built by `tools/build_project_report.py` |
+| `reports/13_BTP_final_report.pdf` | **Final project report for submission** (17 pages, in the section order required by the department; 12 references) |
 | `reports/09_final_report.md` | Longer technical report with the full reference list (source for chapters 9–13 of the final report) |
 | `reports/10_final_presentation.pptx` | End-semester slides (26, with speaker notes; `.pdf` fallback alongside) |
 | `reports/11_final_viva_notes.md` | Numbers to remember and 21 likely viva questions with answers |

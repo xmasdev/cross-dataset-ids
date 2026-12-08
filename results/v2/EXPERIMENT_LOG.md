@@ -179,3 +179,4 @@ Evaluation and Metaheuristic Optimization for Robust Intrusion Detection System"
   Built by `tools/build_project_report.py` from `reports/_front.md` (new chapters 1–8) + chapters of `09_final_report.md`.
 - New infographics: `experiments/16_report_figures.py` -> `reports/figures/r_*.png`.
 - Supervisor name corrected to Dr. Priti Bansal in every document.
+- 2026-12-09: `13_BTP_final_report` rewritten to the department guidelines (15–20 pages, fixed section list, NSUT logo, date 10 Dec 2026): 17 pages. The PDF is the submission file (the .docx lacks the Typst front page).
