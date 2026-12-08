@@ -14,7 +14,16 @@ evaluation, so convergence curves of different algorithms are directly comparabl
     gwo    binary grey wolf optimiser
     woa    binary whale optimisation algorithm
     nsga2  NSGA-II, two objectives: maximise fitness, minimise number of features
+
+Recent continuous metaheuristics on positions in [-1, 1]^d; feature j is selected when x_j > 0 (threshold transfer;
+a stochastic S-shaped transfer was also tried and was worse on a toy problem with a known optimum):
+    hho    Harris hawks optimisation        (Heidari et al., Future Gener. Comput. Syst., 2019)
+    mpa    marine predators algorithm       (Faramarzi et al., Expert Syst. Appl., 2020)
+    sma    slime mould algorithm            (Li et al., Future Gener. Comput. Syst., 2020)
+    gjo    golden jackal optimisation       (Chopra and Ansari, Expert Syst. Appl., 2022)
+    rime   RIME, rime-ice optimisation      (Su et al., Neurocomputing, 2023)
 """
+from math import gamma, sin, pi
 import numpy as np
 
 
@@ -259,7 +268,152 @@ def nsga2(ev, rng, pop=30, p_cross=0.9, p_mut=None):
         P, F = R[keep], FR[keep]
 
 
-ALGOS = {"rs": rs, "sfs": sfs, "sa": sa, "ga": ga, "pso": pso, "de": de, "gwo": gwo, "woa": woa, "nsga2": nsga2}
+# ----------------------------------------------------------------------------- recent metaheuristics (2019-2023)
+LB, UB = -1.0, 1.0                                     # continuous search space; a feature is selected when its position > 0
+
+
+def _cinit(rng, pop, d):
+    return rng.uniform(LB, UB, (pop, d))
+
+
+TRANSFER = "t"                                          # "t": threshold at 0 (used); "s": stochastic S-shaped transfer (binary variants of these algorithms)
+
+
+def _bits(rng, x):
+    if TRANSFER == "s":
+        return _repair(rng, rng.random(x.shape) < 1.0 / (1.0 + np.exp(-5.0 * x)))
+    return _repair(rng, x > 0)
+
+
+def _ceval(ev, rng, X):
+    return ev.many([_bits(rng, x) for x in X])
+
+
+def _levy(rng, shape, beta=1.5):
+    """Mantegna's algorithm for Levy-stable steps."""
+    sig = (gamma(1 + beta) * sin(pi * beta / 2) / (gamma((1 + beta) / 2) * beta * 2 ** ((beta - 1) / 2))) ** (1 / beta)
+    return rng.normal(0, sig, shape) / np.abs(rng.normal(0, 1, shape)) ** (1 / beta)
+
+
+def _progress(ev):
+    return min(ev.evals / ev.budget, 1.0)
+
+
+def hho(ev, rng, pop=30):
+    d = ev.d; X = _cinit(rng, pop, d); F = _ceval(ev, rng, X)
+    best, bf = X[F.argmax()].copy(), F.max()
+    while True:
+        t = _progress(ev); new = np.empty_like(X)
+        for i in range(pop):
+            E = 2 * (2 * rng.random() - 1) * (1 - t)             # escaping energy of the rabbit
+            if abs(E) >= 1:                                       # exploration
+                if rng.random() >= 0.5:
+                    xr = X[rng.integers(pop)]; new[i] = xr - rng.random() * np.abs(xr - 2 * rng.random() * X[i])
+                else:
+                    new[i] = (best - X.mean(0)) - rng.random() * (LB + rng.random() * (UB - LB))
+                continue
+            J = 2 * (1 - rng.random()); r = rng.random()
+            if r >= 0.5 and abs(E) >= 0.5:                        # soft besiege
+                new[i] = (best - X[i]) - E * np.abs(J * best - X[i])
+            elif r >= 0.5:                                        # hard besiege
+                new[i] = best - E * np.abs(best - X[i])
+            else:                                                 # besiege with progressive rapid dives
+                ref = X[i] if abs(E) >= 0.5 else X.mean(0)
+                Y = np.clip(best - E * np.abs(J * best - ref), LB, UB)
+                Z = np.clip(Y + rng.random(d) * 0.01 * _levy(rng, d), LB, UB)
+                fy = ev(_bits(rng, Y))
+                if fy > F[i]:
+                    new[i] = Y; continue
+                fz = ev(_bits(rng, Z))
+                new[i] = Z if fz > F[i] else X[i]
+        X = np.clip(new, LB, UB); F = _ceval(ev, rng, X)
+        if F.max() > bf:
+            best, bf = X[F.argmax()].copy(), F.max()
+
+
+def mpa(ev, rng, pop=30, P=0.5, FADs=0.2):
+    d = ev.d; X = _cinit(rng, pop, d); F = _ceval(ev, rng, X)
+    top, tf = X[F.argmax()].copy(), F.max()
+    while True:
+        t = _progress(ev); CF = (1 - t) ** (2 * t); E = np.tile(top, (pop, 1))
+        RB = rng.normal(size=(pop, d)); RL = 0.05 * _levy(rng, (pop, d)); R = rng.random((pop, d)); new = X.copy()
+        if t < 1 / 3:                                             # phase 1: prey faster than predator (Brownian)
+            new = X + P * R * (RB * (E - RB * X))
+        elif t < 2 / 3:                                           # phase 2: half Levy, half Brownian
+            h = pop // 2
+            new[:h] = X[:h] + P * R[:h] * (RL[:h] * (E[:h] - RL[:h] * X[:h]))
+            new[h:] = E[h:] + P * CF * (RB[h:] * (RB[h:] * E[h:] - X[h:]))
+        else:                                                     # phase 3: predator faster than prey (Levy)
+            new = E + P * CF * (RL * (RL * E - X))
+        if rng.random() < FADs:                                   # fish aggregating devices: long jumps
+            U = rng.random((pop, d)) < FADs; new = new + CF * (LB + R * (UB - LB)) * U
+        else:
+            r = rng.random(); new = new + (FADs * (1 - r) + r) * (X[rng.permutation(pop)] - X[rng.permutation(pop)])
+        new = np.clip(new, LB, UB); Fn = _ceval(ev, rng, new)
+        better = Fn > F; X[better], F[better] = new[better], Fn[better]   # marine memory
+        if F.max() > tf:
+            top, tf = X[F.argmax()].copy(), F.max()
+
+
+def sma(ev, rng, pop=30, z=0.03):
+    d = ev.d; X = _cinit(rng, pop, d); F = _ceval(ev, rng, X)
+    best, bf = X[F.argmax()].copy(), F.max()
+    while True:
+        t = _progress(ev); order = np.argsort(-F); bF, wF = F[order[0]], F[order[-1]]; span = bF - wF + 1e-12
+        W = np.ones((pop, d)); rel = np.log1p((bF - F) / span)
+        for k, i in enumerate(order):
+            W[i] = 1 + rng.random(d) * rel[i] if k < pop // 2 else 1 - rng.random(d) * rel[i]
+        a = np.arctanh(max(1 - t, 1e-6)); b = 1 - t
+        p = np.tanh(np.abs(F - bf) / span)                        # fitness differences in units of the population range
+        new = np.empty_like(X)
+        for i in range(pop):
+            if rng.random() < z:
+                new[i] = rng.uniform(LB, UB, d); continue
+            vb, vc = rng.uniform(-a, a, d), rng.uniform(-b, b, d)
+            A, B = X[rng.integers(pop)], X[rng.integers(pop)]
+            new[i] = np.where(rng.random(d) < p[i], best + vb * (W[i] * A - B), vc * X[i])
+        X = np.clip(new, LB, UB); F = _ceval(ev, rng, X)
+        if F.max() > bf:
+            best, bf = X[F.argmax()].copy(), F.max()
+
+
+def gjo(ev, rng, pop=30, c1=1.5):
+    d = ev.d; X = _cinit(rng, pop, d); F = _ceval(ev, rng, X)
+    o = np.argsort(-F); male, female, mf, ff = X[o[0]].copy(), X[o[1]].copy(), F[o[0]], F[o[1]]
+    while True:
+        t = _progress(ev); E1 = c1 * (1 - t); new = np.empty_like(X)
+        for i in range(pop):
+            E = E1 * (2 * rng.random(d) - 1); rl = 0.05 * _levy(rng, d)
+            far = np.abs(E) >= 1                                   # exploration where |E| >= 1, exploitation elsewhere
+            Y1 = np.where(far, male - E * np.abs(male - rl * X[i]), male - E * np.abs(rl * male - X[i]))
+            Y2 = np.where(far, female - E * np.abs(female - rl * X[i]), female - E * np.abs(rl * female - X[i]))
+            new[i] = (Y1 + Y2) / 2
+        X = np.clip(new, LB, UB); F = _ceval(ev, rng, X)
+        cand = np.r_[F, mf, ff]; pool = np.vstack([X, male, female]); o = np.argsort(-cand)
+        male, female, mf, ff = pool[o[0]].copy(), pool[o[1]].copy(), cand[o[0]], cand[o[1]]
+
+
+def rime(ev, rng, pop=30, w=5):
+    d = ev.d; X = _cinit(rng, pop, d); F = _ceval(ev, rng, X)
+    best, bf = X[F.argmax()].copy(), F.max()
+    while True:
+        t = _progress(ev); E = np.sqrt(max(t, 1e-3)); theta = pi * t / 10; beta = 1 - np.round(w * t) / w
+        bad = (F.max() - F) / (F.max() - F.min() + 1e-12)          # normalised fitness (1 = worst agent)
+        new = X.copy()
+        for i in range(pop):
+            soft = rng.random(d) < E                               # soft-rime search around the best agent
+            h = rng.random(d); r1 = rng.uniform(-1, 1, d)
+            new[i] = np.where(soft, best + r1 * np.cos(theta) * beta * (h * (UB - LB) + LB), X[i])
+            hard = rng.random(d) < bad[i]                          # hard-rime puncture: copy dimensions of the best agent
+            new[i] = np.where(hard, best, new[i])
+        new = np.clip(new, LB, UB); Fn = _ceval(ev, rng, new)
+        better = Fn > F; X[better], F[better] = new[better], Fn[better]   # positive greedy selection
+        if F.max() > bf:
+            best, bf = X[F.argmax()].copy(), F.max()
+
+
+ALGOS = {"rs": rs, "sfs": sfs, "sa": sa, "ga": ga, "pso": pso, "de": de, "gwo": gwo, "woa": woa, "nsga2": nsga2,
+         "hho": hho, "mpa": mpa, "sma": sma, "gjo": gjo, "rime": rime}
 
 
 def optimise(algo, fitness, d, budget, seed, **kw):

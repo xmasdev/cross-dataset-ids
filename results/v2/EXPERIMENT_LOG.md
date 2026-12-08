@@ -155,3 +155,21 @@ Evaluation and Metaheuristic Optimization for Robust Intrusion Detection System"
   .pptx has been schema-validated and previewed but never opened in real PowerPoint by me.
 - `reports/12_plain_language_guide.{md,pdf}`: jargon-free explanation with a 10-minute presenting plan.
 - User rule: anything installed must be temporary, not on their machine (validator helper went to the temp folder).
+
+## 2026-12-08 — modern components (supervisor: panel may object to the GA and to old references)
+- Added five recent metaheuristics to `src/xids/optimisers.py` (HHO 2019, MPA 2020, SMA 2020, GJO 2022, RIME 2023),
+  threshold binarisation on [-1, 1]^d (stochastic S-shaped transfer tried, worse on a toy problem with known optimum).
+  Toy problem (d = 30, 300 evals, 10 runs): GJO found the optimum 10/10, GA 4/10, HHO 2/10, MPA/SMA/RIME 0/10.
+- `07_optimisers.py --algos hho,mpa,sma,gjo,rime --tag _recent` -> `optimisers_all.csv` (14 optimisers): by mean rank in
+  fitness GWO 1.7, WOA 1.7, GJO 3.7, GA 5.0 ... RS 13.7.
+- BRACE's selection step switched from GA to GJO (`09_final.py --opt gjo`). All 120 main runs, CSE-CIC-IDS2018 (random and
+  temporal) and CIC-IDS-2017 temporal rerun. The main result files are now the GJO ones; the GA runs are kept as
+  `final_methods_ga*.csv` / `final_families_ga*.csv`. BRACE GJO vs GA: AUC -0.0014 (p = 0.20), TPR@1% +0.0014 (p = 0.32).
+  Natural share, 6k: BRACE 0.979 / 0.972 / 0.998 AUC; kNN + GJO TPR@1% 0.57 / 0.70 / 0.81. CSE-CIC-IDS2018 0.969.
+- Cauchy combination test (2020) computed as `brace_cct`: AUC -0.0045 vs Fisher (p = 2e-11, 24/96), TPR@1% +0.003 (p = 0.16);
+  Fisher kept. Summary: `experiments/15_modern_components.py` -> `MODERN_COMPONENTS.md`.
+- Experiments 12, 13 and 14 (pre-trained hybrid, attack typing, two-day drift) were NOT rerun; they still use the GA
+  version, and the report says so next to their tables.
+- GPU note: another application (Discord) held ~3.8 GB of the 6 GB GPU and caused OOM; `XIDS_KNN_CHUNK` env var
+  (src/xids/knn.py) reduces the kNN chunk size; runs resume from their CSV.
+- Report, slides (data-driven numbers now), guide, viva notes (Q8 rewritten, Q22 added) and README updated.

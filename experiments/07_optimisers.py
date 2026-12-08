@@ -21,6 +21,7 @@ from xids.optimisers import optimise, ALGOS
 ap = argparse.ArgumentParser(); ap.add_argument("--part", default="A"); ap.add_argument("--runs", type=int, default=8)
 ap.add_argument("--budget", type=int, default=800); ap.add_argument("--fitness", default="pu_auc")
 ap.add_argument("--prev", default="natural"); ap.add_argument("--datasets", default=",".join(DATASETS))
+ap.add_argument("--algos", default=",".join(ALGOS)); ap.add_argument("--tag", default="")
 a = ap.parse_args()
 KINDS = ["pu_auc", "alarm", "pu_pauc"]
 
@@ -51,7 +52,7 @@ else:
     from xids.data import load
     from xids.core import TargetContext
     d = len(POOL_V2); rows = []; hist = {}; t0 = time.time()
-    out_csv = os.path.join(OUT, "optimisers_large.csv")
+    out_csv = os.path.join(OUT, f"optimisers_large{a.tag}.csv")
     for name in a.datasets.split(","):
         ctx = TargetContext(name, 0, POOL_V2, n_cal=6000, n_adapt=30000, test_cap=50000,
                             prevalence=None if a.prev == "natural" else float(a.prev))
@@ -63,14 +64,14 @@ else:
                 cache[k] = ctx.fitness(m, a.fitness)
             return cache[k]
         f_all = f(np.ones(d, bool)); auc_all = ctx.test_auc(np.ones(d, bool))
-        for algo in ALGOS:
+        for algo in a.algos.split(","):
             for run in range(1 if algo == "sfs" else a.runs):
                 r = optimise(algo, f, d, a.budget, run)
                 hist[f"{name}|{algo}|{run}"] = r["history"]
                 rows.append(dict(target=name, algo=algo, run=run, best_fit=r["best_fit"], fit_all=f_all, k=int(r["best_mask"].sum()),
                                  test_auc=ctx.test_auc(r["best_mask"]), test_auc_all=auc_all, evals=r["evals"],
                                  features=",".join(np.array(POOL_V2)[r["best_mask"]])))
-            pd.DataFrame(rows).to_csv(out_csv, index=False); np.savez_compressed(os.path.join(OUT, "optimisers_large_hist.npz"), **hist)
+            pd.DataFrame(rows).to_csv(out_csv, index=False); np.savez_compressed(os.path.join(OUT, f"optimisers_large_hist{a.tag}.npz"), **hist)
             print(f"{name} {algo} done ({time.time()-t0:.0f}s, cache {len(cache)})", flush=True)
     R = pd.DataFrame(rows); pd.set_option("display.width", 200)
     print(R.groupby(["target", "algo"])[["best_fit", "test_auc", "k"]].agg(["mean", "std"]).round(4).to_string())

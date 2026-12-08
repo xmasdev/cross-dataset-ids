@@ -100,22 +100,23 @@ improves supervised transfer.
 We then propose **BRACE**, which does not transfer a classifier. It is set up on the target
 network from a sample of its benign traffic and its unlabelled stream, using a benign-anchored
 representation, a nearest-neighbour distance score, a benign-versus-unlabelled classifier, and a
-calibrated fusion of the two. A genetic algorithm selects features with a **fitness that needs
+calibrated fusion of the two. A recent metaheuristic, golden jackal optimisation (2022), selects features with a **fitness that needs
 no attack label**: the alarm rate on the unlabelled stream at a threshold fixed from benign
 flows, which is a monotone function of the true detection rate. Without any attack label or
-source data, BRACE reaches 0.980 / 0.972 / 0.998 AUC on the three datasets and 0.968 on
+source data, BRACE reaches 0.979 / 0.972 / 0.998 AUC on the three datasets and 0.969 on
 CSE-CIC-IDS2018, which was held out until the method was frozen; a supervised model given the
 target's labels reaches 0.998 / 0.985 / 1.000 and 0.981, and the best supervised transfer 0.870 /
-0.721 / 0.846. Label-free GA selection raises the detection rate of the distance score at 1%
-false alarms from 0.30 / 0.49 / 0.67 to 0.53 / 0.71 / 0.79.
+0.721 / 0.846. Label-free selection raises the detection rate of the distance score at 1%
+false alarms from 0.30 / 0.49 / 0.67 to 0.57 / 0.70 / 0.81; among fourteen optimisers compared, from 1975 to 2023,
+golden jackal optimisation ranks third and ahead of the genetic algorithm BRACE used originally.
 
 The limits are reported alongside: the fusion gives no benefit when the stream contains very few
-attacks, web and botnet attacks are mostly missed, the GA adds little inside the fused detector,
+attacks, web and botnet attacks are mostly missed, feature selection adds little inside the fused detector,
 and when the benign calibration traffic comes from a different day than the monitored traffic
 the false-alarm rate rises well above its target.
 
 **Keywords:** network intrusion detection, cross-dataset generalisation, dataset shift,
-metaheuristic feature selection, genetic algorithm, semi-supervised novelty detection,
+metaheuristic feature selection, golden jackal optimisation, semi-supervised novelty detection,
 conformal calibration.
 
 ```{=typst}
@@ -144,7 +145,7 @@ survive a leak-free evaluation, diagnosed why supervised transfer fails on these
 developed a different method that works without transferring a classifier at all. The result is
 **BRACE** (*Benign-Relative Anomaly scoring with Calibrated Evolutionary selection*): a detector
 that is set up on the target network from a sample of its own benign traffic and its own
-unlabelled stream, with a genetic algorithm choosing features by a fitness that needs no attack
+unlabelled stream, with a metaheuristic (golden jackal optimisation) choosing features by a fitness that needs no attack
 label.
 
 The contributions of this report are:
@@ -159,7 +160,7 @@ The contributions of this report are:
   show that the gain reported at mid-semester came from choosing the subset on the test pairs,
   and that no subset chosen without the target dataset beats using all features (Section 10.3).
 - **BRACE**, a target-side method that uses no source data and no attack label, and a
-  **label-free fitness function** that lets GA, PSO, DE and other metaheuristics select features
+  **label-free fitness function** that lets metaheuristics, from the GA to golden jackal optimisation, select features
   on the deployment network itself (Sections 8, 10.4–10.8).
 - **Validation on a fourth dataset** (CSE-CIC-IDS2018) that was not used while the method was
   designed, and on a temporal protocol where the calibration traffic comes from a different day
@@ -356,9 +357,10 @@ subset with the highest true detection rate**, and it can be found without a sin
 The same argument gives $\mathrm{AUC}(\text{unlabelled vs benign}) = 0.5 + \pi\,(\mathrm{AUC}_{true}-0.5)$ [17].
 The fitness used by BRACE is the alarm rate averaged over ten thresholds with $\alpha$ between
 0.5% and 5%, which concentrates the search on the low-false-alarm region an operator cares about.
-A genetic algorithm (population 30, tournament selection, uniform crossover, bit-flip mutation at
-rate 1/30, two elites, 300 fitness evaluations) maximises it. Eight other optimisers are compared
-in Section 10.7.
+Golden jackal optimisation [37] maximises it (population 30, 300 fitness evaluations; a feature
+is selected when its position in $[-1, 1]$ is positive). The first version of BRACE used a genetic
+algorithm here; Section 10.7 compares fourteen optimisers, from the genetic algorithm (1975) to
+RIME (2023), and shows that the choice changes BRACE's accuracy by less than the run-to-run noise.
 
 **Step 4, benign-versus-unlabelled classifier.** Five small gradient-boosting models (100 trees,
 7 leaves) are trained to separate benign calibration flows from the unlabelled stream, each
@@ -419,7 +421,7 @@ evaluations affordable: one evaluation scores about 32,000 flows against 2,400 r
 | `anchor.py` | Benign-anchored quantile, robust-z and log-standard representations |
 | `data.py`, `core.py` | Deployment split; target context; label-free fitness |
 | `knn.py`, `detectors.py`, `pu.py` | GPU kNN scorer; 13 benign-only detectors; benign-vs-unlabelled classifier |
-| `optimisers.py` | Random search, greedy forward selection, simulated annealing, GA, binary PSO, binary DE, grey wolf, whale, NSGA-II behind one interface |
+| `optimisers.py` | Random search, greedy forward selection, simulated annealing, GA, binary PSO, binary DE, grey wolf, whale, NSGA-II, Harris hawks, marine predators, slime mould, golden jackal, RIME behind one interface |
 | `models.py` | 13 supervised models, DANN, Deep CORAL |
 | `experiments/01`–`11` | One script per experiment, each writing a CSV to `results/v2/` |
 
@@ -560,10 +562,10 @@ deviation over 5 seeds; 6,000 benign calibration flows).**
 |---|---|---|---|---|---|
 | Best supervised transfer (oracle) | other datasets' labels | 0.870 | 0.721 | 0.846 | – |
 | kNN, all 30 features | benign | 0.822 ± 0.007 | 0.929 ± 0.003 | 0.989 ± 0.001 | 0.30 / 0.49 / 0.67 |
-| kNN + GA selection | benign + unlabelled | 0.835 ± 0.009 | 0.948 ± 0.003 | 0.992 ± 0.001 | 0.53 / 0.71 / 0.79 |
+| kNN + golden jackal selection | benign + unlabelled | 0.823 ± 0.018 | 0.948 ± 0.003 | 0.993 ± 0.001 | 0.57 / 0.70 / 0.81 |
 | Benign-vs-unlabelled classifier | benign + unlabelled | 0.988 ± 0.003 | 0.973 ± 0.001 | 0.998 ± 0.000 | 0.82 / 0.77 / 0.98 |
-| Fusion without GA (ablation) | benign + unlabelled | 0.980 ± 0.002 | 0.970 ± 0.001 | 0.997 ± 0.000 | 0.80 / 0.76 / 0.94 |
-| **BRACE** | benign + unlabelled | **0.980 ± 0.002** | **0.972 ± 0.001** | **0.998 ± 0.000** | **0.80 / 0.78 / 0.96** |
+| Fusion without selection (ablation) | benign + unlabelled | 0.980 ± 0.002 | 0.970 ± 0.001 | 0.997 ± 0.000 | 0.80 / 0.76 / 0.94 |
+| **BRACE** | benign + unlabelled | **0.979 ± 0.002** | **0.972 ± 0.001** | **0.998 ± 0.000** | **0.81 / 0.79 / 0.96** |
 | Supervised on target labels (upper reference) | target attack labels | 0.998 ± 0.000 | 0.985 ± 0.000 | 1.000 ± 0.000 | 0.93 / 0.85 / 1.00 |
 
 Three observations.
@@ -573,22 +575,22 @@ Three observations.
    of the best supervised transfer on UNSW-NB15 and TON_IoT, and BRACE is ahead on all three by
    0.11–0.25 AUC.
 2. **BRACE comes within 0.02 AUC of a supervised model that has the target's labels**, while
-   using none of them. At 1% false alarms it detects 80%, 78% and 96% of attacks, against 93%,
+   using none of them. At 1% false alarms it detects 81%, 79% and 96% of attacks, against 93%,
    85% and 100% for the labelled reference.
 3. **At the natural attack share, the benign-vs-unlabelled classifier alone is as good as the
    fusion** (slightly better on CIC-IDS-2017). The reason for the fusion appears when attacks
    become rare (Section 10.5).
 
 The false-alarm rate is controlled as designed: over all 120 runs of Section 10.5 the realised
-rate of BRACE averages 1.1% at a 1% target and 5.1% at a 5% target (worst single run 2.0% and
-6.7%).
+rate of BRACE averages 1.1% at a 1% target and 5.1% at a 5% target (worst single run 1.9% and
+6.8%).
 
 **Precision and recall.** AUC does not depend on the class mix, but precision does, so we report
 it separately (Table 8b). With the alarm threshold set for 1% false alarms and the attack share
-of each dataset, BRACE has precision 0.95 / 0.99 / 1.00 and recall 0.80 / 0.78 / 0.96 (F1 0.87 /
-0.87 / 0.98). These datasets contain far more attacks than real traffic (20–76%), which flatters
+of each dataset, BRACE has precision 0.94 / 0.99 / 1.00 and recall 0.81 / 0.79 / 0.96 (F1 0.87 /
+0.88 / 0.98). These datasets contain far more attacks than real traffic (20–76%), which flatters
 precision. If attacks were 1% of the traffic, the same detector at the same threshold would have
-precision 0.44 / 0.39 / 0.48, because 1% false alarms on the 99% of benign flows is then as many
+precision 0.41 / 0.39 / 0.46, because 1% false alarms on the 99% of benign flows is then as many
 alerts as the attacks themselves. The model that has the target's labels is in the same position
 (0.48 / 0.46 / 0.48): this is a property of the false-alarm setting, not of the method, and an
 operator facing rare attacks has to run at a lower false-alarm rate.
@@ -598,14 +600,14 @@ flows).**
 
 | Method | Attack share | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
 |---|---|---|---|---|
-| kNN, all features | dataset's own | 0.89 / 0.30 / 0.44 | 0.99 / 0.49 / 0.66 | 1.00 / 0.67 / 0.80 |
-| **BRACE** | dataset's own | **0.95 / 0.80 / 0.87** | **0.99 / 0.78 / 0.87** | **1.00 / 0.96 / 0.98** |
+| kNN, all features | dataset's own | 0.89 / 0.30 / 0.45 | 0.99 / 0.49 / 0.66 | 0.99 / 0.67 / 0.80 |
+| **BRACE** | dataset's own | **0.94 / 0.81 / 0.87** | **0.99 / 0.79 / 0.88** | **1.00 / 0.96 / 0.98** |
 | Supervised on target labels | dataset's own | 0.96 / 0.93 / 0.94 | 0.99 / 0.85 / 0.92 | 1.00 / 1.00 / 1.00 |
-| BRACE | 1% (projected) | 0.44 / 0.80 / 0.57 | 0.39 / 0.78 / 0.52 | 0.48 / 0.96 / 0.64 |
-| Supervised on target labels | 1% (projected) | 0.48 / 0.93 / 0.63 | 0.46 / 0.85 / 0.60 | 0.48 / 1.00 / 0.65 |
+| BRACE | 1% (projected) | 0.41 / 0.81 / 0.54 | 0.39 / 0.79 / 0.52 | 0.46 / 0.96 / 0.62 |
+| Supervised on target labels | 1% (projected) | 0.47 / 0.93 / 0.63 | 0.46 / 0.85 / 0.60 | 0.48 / 1.00 / 0.65 |
 
 The projected rows apply the measured detection and false-alarm rates to a 1% attack share; the
-area under the precision-recall curve at the datasets' own mix is 0.942 / 0.986 / 0.999 for BRACE.
+area under the precision-recall curve at the datasets' own mix is 0.941 / 0.986 / 0.999 for BRACE.
 
 ### 10.5 How many attacks must the unlabelled stream contain?
 
@@ -619,18 +621,18 @@ stream to 10%, 2% and 0.5% (3,000, 600 and 150 attacks among 30,000 flows).
 
 | Target | Attack share | kNN (6k) | Classifier (6k) | BRACE (6k) | kNN (20k) | Classifier (20k) | BRACE (20k) |
 |---|---|---|---|---|---|---|---|
-| CIC-IDS-2017 | natural (20%) | 0.822 | 0.988 | 0.980 | 0.836 | 0.992 | 0.985 |
-| | 10% | 0.822 | 0.974 | 0.965 | 0.836 | 0.988 | 0.982 |
-| | 2% | 0.822 | 0.862 | 0.867 | 0.836 | 0.929 | 0.907 |
-| | 0.5% | 0.822 | 0.740 | 0.802 | 0.836 | 0.793 | 0.818 |
+| CIC-IDS-2017 | natural (20%) | 0.822 | 0.988 | 0.979 | 0.836 | 0.992 | 0.987 |
+|  | 10% | 0.822 | 0.974 | 0.964 | 0.836 | 0.988 | 0.983 |
+|  | 2% | 0.822 | 0.862 | 0.867 | 0.836 | 0.929 | 0.906 |
+|  | 0.5% | 0.822 | 0.740 | 0.794 | 0.836 | 0.793 | 0.816 |
 | UNSW-NB15 | natural (64%) | 0.929 | 0.973 | 0.972 | 0.936 | 0.974 | 0.974 |
-| | 10% | 0.929 | 0.919 | 0.953 | 0.936 | 0.951 | 0.964 |
-| | 2% | 0.929 | 0.828 | 0.929 | 0.936 | 0.871 | 0.941 |
-| | 0.5% | 0.929 | 0.768 | 0.918 | 0.936 | 0.800 | 0.932 |
-| TON_IoT | natural (76%) | 0.989 | 0.998 | 0.998 | 0.993 | 0.999 | 0.998 |
-| | 10% | 0.989 | 0.992 | 0.996 | 0.993 | 0.995 | 0.997 |
-| | 2% | 0.989 | 0.976 | 0.993 | 0.993 | 0.980 | 0.995 |
-| | 0.5% | 0.989 | 0.865 | 0.976 | 0.993 | 0.892 | 0.989 |
+|  | 10% | 0.929 | 0.919 | 0.952 | 0.936 | 0.951 | 0.964 |
+|  | 2% | 0.929 | 0.828 | 0.927 | 0.936 | 0.871 | 0.941 |
+|  | 0.5% | 0.929 | 0.768 | 0.898 | 0.936 | 0.800 | 0.929 |
+| TON_IoT | natural (76%) | 0.989 | 0.998 | 0.998 | 0.993 | 0.999 | 0.999 |
+|  | 10% | 0.989 | 0.992 | 0.996 | 0.993 | 0.995 | 0.997 |
+|  | 2% | 0.989 | 0.976 | 0.993 | 0.993 | 0.980 | 0.996 |
+|  | 0.5% | 0.989 | 0.865 | 0.979 | 0.993 | 0.892 | 0.988 |
 
 - The classifier alone is the best method when attacks are plentiful and the worst when they are
   rare: on UNSW-NB15 it falls from 0.973 to 0.768.
@@ -642,81 +644,106 @@ stream to 10%, 2% and 0.5% (3,000, 600 and 150 attacks among 30,000 flows).
   with 6,000 flows, 0.929 with 20,000). Benign traffic is the cheap resource, so this is the
   practical lever.
 - **Limit.** At a 0.5% attack share with 150 hidden attacks, BRACE is slightly *below* plain kNN
-  on all three datasets (by up to 0.02 AUC). With that few attacks in the stream there is nothing
+  on all three datasets (by up to 0.03 AUC). With that few attacks in the stream there is nothing
   to learn from it, and the benign-only detector should be used on its own.
 
-### 10.6 What the genetic algorithm contributes
+### 10.6 What metaheuristic feature selection contributes
 
-![Detection rate at 1% false alarms of the kNN detector on all 30 features and on the subset selected by the GA with the label-free fitness (error bars: standard deviation over 5 seeds).](figures/v2_ga_gain.png){width=95%}
+![Detection rate at 1% false alarms of the kNN detector on all 30 features and on the subset selected by golden jackal optimisation with the label-free fitness (error bars: standard deviation over 5 seeds).](figures/v2_ga_gain.png){width=95%}
 
-The GA never sees an attack label. Its fitness rewards alarms on the unlabelled stream at low
-false-alarm thresholds, and the effect shows exactly there (Figure 7): at the natural attack
-share the detection rate at 1% false alarms rises from 0.30 to 0.53 on CIC-IDS-2017, from 0.49
-to 0.71 on UNSW-NB15 and from 0.67 to 0.79 on TON_IoT. The selected subsets have 10–13 of the 30
-features. Over all 120 runs the GA subset beats all features on this metric in 99 runs and loses
-in 21 (mean gain 0.106; Wilcoxon signed-rank p = 2 × 10⁻¹⁴).
+The optimiser never sees an attack label. Its fitness rewards alarms on the unlabelled stream at
+low false-alarm thresholds, and the effect shows exactly there (Figure 7): at the natural attack
+share the detection rate at 1% false alarms rises from 0.30 to 0.57 on CIC-IDS-2017, from 0.49
+to 0.70 on UNSW-NB15 and from 0.67 to 0.81 on TON_IoT. The selected subsets have 11–14 of the 30
+features on average. Over all 120 runs the selected subset beats all features on this metric in
+100 runs and loses in 20 (mean gain 0.110; Wilcoxon signed-rank p = 1 × 10⁻¹⁴).
 
 The honest qualifications:
 
-- The gain in AUC is small (mean +0.002 over all runs, +0.003 to +0.019 at the natural share).
+- The gain in AUC is small (mean +0.002 over all runs, +0.001 to +0.018 at the natural share).
   The fitness optimises the low-false-alarm region, not the whole ROC curve.
-- The gain shrinks as attacks become rare, and at 0.5% on CIC-IDS-2017 it disappears (0.30 vs
-  0.29), because the fitness signal $\pi \cdot \mathrm{TPR}$ becomes as small as its sampling
-  noise.
-- **Inside the fusion the GA adds little.** BRACE and the fusion without selection have the same
-  AUC (mean difference −0.001, p = 0.17) and BRACE is ahead by 0.007 in detection at 1% false
-  alarms (p = 0.015). The classifier already supplies most of what selection adds to kNN.
+- The gain shrinks as attacks become rare (0.5% on CIC-IDS-2017: 0.30 with all features, 0.42
+  with the selected subset), because the fitness signal $\pi \cdot \mathrm{TPR}$ approaches its sampling noise.
+- **Inside the fusion, selection adds little.** BRACE and the fusion without selection differ by
+  -0.002 AUC (p = 0.47) and +0.009 in detection at 1% false alarms (p = 0.001). The classifier
+  already supplies most of what selection adds to kNN.
+- **The optimiser can be exchanged.** With the genetic algorithm of the first version of BRACE
+  in place of golden jackal optimisation, BRACE's AUC differs by -0.0014 on average (p = 0.20) and
+  its detection at 1% false alarms by +0.0014 (p = 0.32) over the same 120 runs.
 
 **Which features are selected differs by network** (Table 10), which is consistent with
 Section 10.2: there is no universal subset, and selection has to happen on the target.
 
-**Table 10. Selection frequency over 10 GA runs per dataset (natural attack share).**
+**Table 10. Selection frequency over 10 golden jackal runs per dataset (natural attack share).**
 
 | Feature | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
 |---|---|---|---|
-| Service: HTTP | 1.0 | 0.5 | 0.6 |
-| Destination bytes | 0.5 | 0.6 | 0.8 |
-| Source bytes per packet | 0.3 | 1.0 | 0.6 |
-| Bytes per packet | 0.2 | 1.0 | 0.5 |
-| Is UDP | 0.1 | 1.0 | 0.1 |
-| Is TCP | 0.1 | 0.4 | 1.0 |
-| Total packets | 0.8 | 0.2 | 0.3 |
-| Destination bytes per second | 0.0 | 0.0 | 0.8 |
-| Service: DNS | 0.2 | 0.7 | 0.1 |
-| Mean inter-arrival time | 0.4 | 0.0 | 0.0 |
+| Service: FTP | 0.8 | 0.4 | 1.0 |
+| Bytes per packet | 0.4 | 1.0 | 0.7 |
+| Service: HTTP | 1.0 | 0.4 | 0.7 |
+| Service: SSH | 0.7 | 0.4 | 0.9 |
+| Service: mail | 0.3 | 0.8 | 0.9 |
+| Total bytes | 0.6 | 0.5 | 0.8 |
+| Source bytes per packet | 0.4 | 0.9 | 0.6 |
+| Destination bytes per packet | 0.7 | 0.7 | 0.4 |
+| No reply | 0.8 | 0.4 | 0.5 |
+| Is TCP | 0.0 | 0.7 | 1.0 |
 
-### 10.7 Comparison of optimisers
+### 10.7 Comparison of optimisers, from 1975 to 2023
 
-Nine search methods were run on the same label-free fitness over the 30-feature space with the
-same budget of 300 evaluations (3 runs each; greedy forward selection is deterministic).
+Fourteen search methods were run on the same label-free fitness over the 30-feature space with
+the same budget of 300 evaluations (3 runs each; greedy forward selection is deterministic). Five
+of them were published between 2019 and 2023: Harris hawks optimisation [38], the marine
+predators algorithm [39], the slime mould algorithm [40], golden jackal optimisation [37] and
+RIME [41]. They were implemented from their published update rules, on positions in $[-1, 1]^d$
+with a feature selected when its position is positive (a stochastic S-shaped transfer was also
+tried and did worse on a test problem with a known optimum).
 
 ![Label-free fitness reached by each optimiser after 300 evaluations (small dots: individual runs; large dots: mean). Dashed line: fitness of all 30 features.](figures/v2_optimisers.png){width=95%}
 
 **Table 11. Optimisers on the label-free fitness: fitness reached / test AUC of the selected
-subset (labels used only to report the AUC).**
+subset (labels used only to report the AUC), sorted by mean rank in fitness.**
 
-| Optimiser | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
-|---|---|---|---|
-| All 30 features (no search) | 0.130 / 0.822 | 0.447 / 0.930 | 0.643 / 0.989 |
-| Random search | 0.140 / 0.796 | 0.495 / 0.943 | 0.708 / 0.990 |
-| Binary DE | 0.143 / 0.830 | 0.497 / 0.944 | 0.716 / 0.991 |
-| Binary PSO (V-shaped) | 0.145 / 0.837 | 0.506 / 0.950 | 0.720 / 0.992 |
-| NSGA-II | 0.146 / 0.838 | 0.511 / 0.947 | 0.717 / 0.992 |
-| Genetic algorithm | 0.146 / 0.838 | 0.515 / 0.948 | 0.727 / 0.992 |
-| Greedy forward selection | 0.150 / 0.850 | 0.514 / 0.949 | 0.720 / 0.992 |
-| Simulated annealing | 0.146 / 0.836 | 0.519 / 0.948 | 0.726 / 0.992 |
-| Whale optimisation | 0.150 / 0.813 | 0.520 / 0.949 | 0.730 / 0.992 |
-| Grey wolf optimiser | 0.151 / 0.845 | 0.519 / 0.949 | 0.729 / 0.992 |
+| Optimiser | Year | CIC-IDS-2017 | UNSW-NB15 | TON_IoT | Mean rank |
+|---|---|---|---|---|---|
+| All 30 features (no search) | – | 0.130 / 0.821 | 0.447 / 0.930 | 0.643 / 0.989 | – |
+| Grey wolf optimiser | 2014 | 0.151 / 0.845 | 0.519 / 0.949 | 0.729 / 0.992 | 1.7 |
+| Whale optimisation | 2016 | 0.150 / 0.813 | 0.520 / 0.949 | 0.730 / 0.992 | 1.7 |
+| **Golden jackal optimisation [37]** | 2022 | 0.149 / 0.840 | 0.516 / 0.950 | 0.727 / 0.992 | 3.7 |
+| Genetic algorithm | 1975 | 0.146 / 0.838 | 0.515 / 0.948 | 0.727 / 0.992 | 5.0 |
+| Simulated annealing | 1983 | 0.146 / 0.836 | 0.519 / 0.948 | 0.725 / 0.992 | 5.0 |
+| Greedy forward selection | 1971 | 0.150 / 0.850 | 0.513 / 0.949 | 0.720 / 0.992 | 5.3 |
+| Harris hawks optimisation [38] | 2019 | 0.146 / 0.838 | 0.516 / 0.948 | 0.720 / 0.992 | 6.3 |
+| NSGA-II | 2002 | 0.146 / 0.838 | 0.511 / 0.947 | 0.717 / 0.992 | 8.0 |
+| Binary PSO (V-shaped) | 1997 | 0.145 / 0.837 | 0.506 / 0.950 | 0.720 / 0.992 | 8.7 |
+| RIME [41] | 2023 | 0.145 / 0.840 | 0.500 / 0.946 | 0.719 / 0.992 | 9.7 |
+| Slime mould algorithm [40] | 2020 | 0.144 / 0.830 | 0.499 / 0.946 | 0.717 / 0.992 | 11.0 |
+| Binary DE | 1997 | 0.143 / 0.830 | 0.497 / 0.944 | 0.716 / 0.991 | 12.3 |
+| Marine predators algorithm [39] | 2020 | 0.143 / 0.831 | 0.491 / 0.940 | 0.715 / 0.991 | 13.0 |
+| Random search | – | 0.140 / 0.796 | 0.495 / 0.943 | 0.708 / 0.990 | 13.7 |
 
-Every optimiser improves on all features and on random search in fitness. Grey wolf and whale
-optimisation are first or within 0.001 of first on all three datasets; the GA is mid-table; binary DE is
-the weakest metaheuristic. The differences between metaheuristics are small (within 0.01 of
-fitness), and simple greedy forward selection is competitive at this budget. Binary PSO needed a
-V-shaped transfer function to converge at all; with the classic sigmoid transfer it kept
-re-sampling bits at random. Higher fitness does not always mean higher test AUC (whale on
-CIC-IDS-2017: best fitness, lower AUC), which is the expected consequence of optimising the
-low-false-alarm region. We kept the GA in BRACE because it was fixed before this comparison was
-run; replacing it by the grey wolf optimiser is a one-line change.
+- **Every metaheuristic beats random search** in fitness on every dataset.
+- **Golden jackal optimisation ranks 3 of 14**, behind only the grey wolf and whale optimisers and ahead
+  of the genetic algorithm (4). On a test problem with a known optimum it found the optimum in
+  10 of 10 runs, against 4 of 10 for the genetic algorithm.
+- **Newer is not automatically better.** Harris hawks, slime mould, marine predators and RIME
+  rank 7, 11, 13 and 10: they were designed for long continuous searches, and 300
+  evaluations is only about ten iterations of a population of 30.
+- The differences between metaheuristics are small (within 0.02 of fitness), and greedy forward
+  selection is competitive at this budget. Higher fitness does not always mean higher test AUC,
+  because the fitness targets the low-false-alarm region.
+
+**Choice for BRACE.** BRACE's selection step now uses golden jackal optimisation, the
+highest-ranked method published in the last five years. Replacing the genetic algorithm leaves
+BRACE's accuracy unchanged within noise (Section 10.6: -0.0014 AUC, p = 0.20), so the result does not
+depend on which optimiser is used.
+
+**A recent alternative for the fusion step.** Fisher's method (Step 5) assumes independent
+p-values. The Cauchy combination test [42] remains valid under any dependence between them. Used
+in place of Fisher's method over the same 120 runs, it changes BRACE's AUC by -0.0045 (p = 2 × 10⁻¹¹)
+and its detection at 1% false alarms by +0.0032 (p = 0.16). The newer test is slightly but
+consistently worse in AUC and no better in detection, so BRACE keeps Fisher's method; this is a
+measured choice, not a default.
 
 ### 10.8 Which attacks are caught and which are missed
 
@@ -727,18 +754,18 @@ run; replacing it by the grey wolf optimiser is a one-line change.
 | Dataset | Family | kNN | Classifier | BRACE | Supervised on target labels |
 |---|---|---|---|---|---|
 | CIC-IDS-2017 | DoS / DDoS | 0.91 | 0.98 | 1.00 | 1.00 |
-| | Brute force | 0.88 | 0.26 | 0.75 | 1.00 |
-| | Port scan (recon) | 0.02 | 0.94 | 0.56 | 1.00 |
-| | Botnet | 0.33 | 0.29 | 0.34 | 0.99 |
-| | Web attacks | 0.08 | 0.04 | 0.07 | 0.91 |
+|  | Brute force | 0.88 | 0.26 | 0.78 | 1.00 |
+|  | Port scan (recon) | 0.02 | 0.94 | 0.55 | 1.00 |
+|  | Botnet | 0.33 | 0.29 | 0.35 | 0.99 |
+|  | Web attacks | 0.08 | 0.04 | 0.08 | 0.91 |
 | UNSW-NB15 | Generic | 0.99 | 0.99 | 1.00 | 1.00 |
-| | Backdoor | 0.96 | 0.94 | 0.98 | 0.99 |
-| | Reconnaissance | 0.45 | 0.96 | 0.96 | 0.96 |
-| | DoS | 0.89 | 0.92 | 0.95 | 0.97 |
-| | Worms | 0.88 | 0.91 | 0.93 | 0.95 |
-| | Exploits | 0.84 | 0.89 | 0.93 | 0.96 |
-| | Fuzzers | 0.25 | 0.38 | 0.42 | 0.53 |
-| | Shellcode | 0.07 | 0.45 | 0.41 | 0.62 |
+|  | Backdoor | 0.96 | 0.94 | 0.98 | 0.99 |
+|  | Reconnaissance | 0.45 | 0.96 | 0.96 | 0.96 |
+|  | DoS | 0.89 | 0.92 | 0.95 | 0.97 |
+|  | Worms | 0.88 | 0.91 | 0.93 | 0.95 |
+|  | Exploits | 0.84 | 0.89 | 0.93 | 0.96 |
+|  | Fuzzers | 0.25 | 0.38 | 0.41 | 0.53 |
+|  | Shellcode | 0.07 | 0.45 | 0.40 | 0.62 |
 | TON_IoT | all seven families | 0.96–1.00 | 0.97–1.00 | 0.98–1.00 | 0.98–1.00 |
 
 - **The two scores see different attacks.** Port scans in CIC-IDS-2017 are invisible to the
@@ -746,7 +773,7 @@ run; replacing it by the grey wolf optimiser is a one-line change.
   benign traffic. The classifier finds them (0.94) because their *density* in the stream is far
   above the benign density. Brute force is the reverse (0.88 vs 0.26). The fusion recovers most
   of each but, being a compromise, is below the better single score in both cases.
-- **Low-volume attacks are missed.** Web attacks (0.07) and botnet traffic (0.34) on
+- **Low-volume attacks are missed.** Web attacks (0.08) and botnet traffic (0.35) on
   CIC-IDS-2017 look like ordinary HTTP flows at the level of 30 flow statistics and are rare in
   the stream. A model with labels separates them (0.91, 0.99), so the information is in the
   features but neither a distance to benign flows nor a density excess exposes it. This is the
@@ -768,25 +795,25 @@ false-alarm rate obtained at a 1% target.**
 
 | Setting | kNN, all features | Classifier | BRACE | Supervised on target labels (AUC) |
 |---|---|---|---|---|
-| CIC-IDS-2017, same days | 0.822 / 0.9% | 0.988 / 0.9% | 0.980 / 1.1% | 0.998 |
+| CIC-IDS-2017, same days | 0.822 / 0.9% | 0.988 / 0.9% | 0.979 / 1.2% | 0.998 |
 | CIC-IDS-2017, calibrated on Monday | 0.782 / 6.0% | 0.951 / 8.6% | 0.922 / 8.5% | 0.998 |
-| **CSE-CIC-IDS2018, same days (external)** | 0.886 / 1.1% | 0.969 / 0.8% | **0.968 / 1.0%** | 0.981 |
-| CSE-CIC-IDS2018, calibrated on day 1 | 0.658 / 7.1% | 0.808 / 23.1% | 0.796 / 20.3% | 0.978 |
+| **CSE-CIC-IDS2018, same days (external)** | 0.886 / 1.1% | 0.969 / 0.8% | **0.969 / 1.1%** | 0.981 |
+| CSE-CIC-IDS2018, calibrated on day 1 | 0.658 / 7.1% | 0.808 / 23.1% | 0.804 / 19.7% | 0.978 |
 
 **The method transfers to a dataset it was not designed on.** On CSE-CIC-IDS2018 with calibration
-and stream from the same period, BRACE reaches 0.968 AUC (0.958 when attacks are 2% of the
-stream), within 0.013 of the labelled reference, detects 80% of attacks at 1% false alarms, and
-keeps the requested false-alarm rate. One difference from the main datasets: GA selection
-lowered the AUC of the kNN score here (0.847 against 0.886) while still doubling its detection
-rate at 1% false alarms (0.49 against 0.25).
+and stream from the same period, BRACE reaches 0.969 AUC (0.958 when attacks are 2% of the
+stream), within 0.012 of the labelled reference, detects 77% of attacks at 1% false alarms, and
+keeps the requested false-alarm rate. One difference from the main datasets: feature selection
+changed the AUC of the kNN score here from 0.886 to 0.884 and its detection
+rate at 1% false alarms from 0.24 to 0.43.
 
 **Day-to-day drift of benign traffic breaks the calibration.** When the benign sample is from
-another day, two things go wrong. The false-alarm rate is no longer the requested one: 6–9%
-instead of 1% on CIC-IDS-2017 and 20–23% on CSE-CIC-IDS2018. And ranking quality falls: BRACE
-drops from 0.980 to 0.922 and from 0.968 to 0.796. The reason is visible in the classifier: it is
+another day, two things go wrong. The false-alarm rate is no longer the requested one: about 9%
+instead of 1% on CIC-IDS-2017 and about 20% on CSE-CIC-IDS2018. And ranking quality falls: BRACE
+drops from 0.979 to 0.922 and from 0.969 to 0.804. The reason is visible in the classifier: it is
 trained to separate "calibration benign" from "the stream", and if benign traffic itself has
 changed between the two, it learns that change as well as the attacks. With attacks at 2% of
-the stream the drift signal dominates and BRACE falls to 0.73 (CIC-IDS-2017) and 0.63
+the stream the drift signal dominates and BRACE falls to 0.74 (CIC-IDS-2017) and 0.64
 (CSE-CIC-IDS2018), below plain kNN.
 
 This is the most important limitation of the method. The guarantee of Step 5 holds when benign
@@ -795,7 +822,7 @@ In practice it means the calibration sample must be recent and must cover the sa
 services as the monitored traffic, and it must be refreshed. Detecting the drift and
 recalibrating automatically [25] is the first item of future work.
 
-**An attempted fix: a second clean day.** We tested whether a second clean period helps, still
+**An attempted fix: a second clean day** (run with the genetic-algorithm version of BRACE). We tested whether a second clean period helps, still
 without attack labels (CIC-IDS-2017: Monday and Tuesday benign, streams from Wednesday to
 Friday; CSE-CIC-IDS2018: the first two days, streams from the other seven; 3 seeds). The
 calibration set was either all from day A, a mix of days A and B, or split so that the reference
@@ -839,14 +866,14 @@ sizes × 4 attack shares × 5 seeds), Wilcoxon signed-rank test.**
 
 | Comparison | Metric | Mean difference | Wins / losses | Worst case | p |
 |---|---|---|---|---|---|
-| BRACE vs kNN, all features | AUC | +0.034 | 91 / 29 | −0.071 | 1 × 10⁻⁹ |
-| BRACE vs classifier alone | AUC | +0.033 | 77 / 43 | −0.029 | 7 × 10⁻⁸ |
-| BRACE vs fusion without GA | AUC | −0.001 | 66 / 54 | −0.057 | 0.17 |
+| BRACE vs kNN, all features | AUC | +0.032 | 90 / 30 | −0.068 | 1 × 10⁻⁸ |
+| BRACE vs classifier alone | AUC | +0.031 | 76 / 44 | −0.035 | 6 × 10⁻⁸ |
+| BRACE vs fusion without selection | AUC | −0.002 | 68 / 52 | −0.064 | 0.47 |
 | Classifier alone vs kNN | AUC | +0.001 | 62 / 58 | −0.228 | 0.93 |
-| BRACE vs kNN, all features | Detection at 1% FA | +0.202 | 108 / 12 | −0.227 | 6 × 10⁻¹⁹ |
-| BRACE vs classifier alone | Detection at 1% FA | +0.058 | 89 / 31 | −0.157 | 2 × 10⁻⁸ |
-| BRACE vs fusion without GA | Detection at 1% FA | +0.007 | 65 / 54 | −0.093 | 0.015 |
-| kNN + GA vs kNN, all features | Detection at 1% FA | +0.106 | 99 / 21 | −0.180 | 2 × 10⁻¹⁴ |
+| BRACE vs kNN, all features | Detection at 1% FA | +0.204 | 108 / 12 | −0.337 | 2 × 10⁻¹⁸ |
+| BRACE vs classifier alone | Detection at 1% FA | +0.060 | 88 / 32 | −0.122 | 5 × 10⁻⁹ |
+| BRACE vs fusion without selection | Detection at 1% FA | +0.009 | 72 / 47 | −0.044 | 0.001 |
+| kNN + golden jackal vs kNN, all features | Detection at 1% FA | +0.110 | 100 / 20 | −0.385 | 1 × 10⁻¹⁴ |
 
 Across the whole range of conditions the fusion is significantly better than either of its two
 parts, and neither part is better than the other on average (p = 0.93): each wins where the
@@ -860,6 +887,9 @@ with labels on the two other datasets (each anchored to its own benign quantiles
 on the target in three ways: on their own, as a third p-value in the fusion, and as two extra
 input features of the benign-versus-unlabelled classifier, which lets it use them in either
 direction.
+
+These runs used the genetic-algorithm version of BRACE's selection step; Section 10.6 shows the
+switch to golden jackal optimisation changes BRACE's AUC by less than 0.002.
 
 **Table 15. Pre-trained models on the target, alone and combined with BRACE (5 seeds, 6,000
 calibration flows; ROC AUC, natural attack share / 2% attack share).**
@@ -886,6 +916,9 @@ false-alarm threshold are split in two halves, an analyst labels a small number 
 the first half with the dataset's own fine-grained type (12, 10 and 10 classes including "benign"
 for false alarms), a classifier is trained on those, and every alarm of the second half is typed.
 
+These runs used the genetic-algorithm version of BRACE's selection step; Section 10.6 shows the
+switch to golden jackal optimisation changes BRACE's AUC by less than 0.002.
+
 **Table 16. Share of detected attacks that receive the correct type (5 seeds).**
 
 | Labels from the analyst | How the labelled alarms are chosen | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
@@ -910,7 +943,7 @@ for false alarms), a classifier is trained on those, and every alarm of the seco
   at 120 labels is 0.45–0.61 / 0.30–0.32 / 0.73–0.76, against 0.81 / 0.49 / 0.94 with all labels.
 - **How the labelled alarms are chosen matters little for accuracy.** Clustering and active
   learning do not beat random choice in accuracy; active learning does find rare types better
-  (macro-F1 0.61 against 0.45 on CIC-IDS-2017). A GA that selected the clustering features by
+  (macro-F1 0.61 against 0.45 on CIC-IDS-2017). A genetic algorithm that selected the clustering features by
   silhouette score made typing worse (0.72 against 0.86 at 20 labels on CIC-IDS-2017): a compact
   clustering is not the same as a clustering by attack type.
 
@@ -921,17 +954,16 @@ hundred to name.
 ## 11. Limitations
 
 1. **Benign drift.** When the calibration sample is from a different day, false alarms rise to
-   6–23% at a 1% target and AUC falls by 0.06–0.17 (Section 10.9). The method needs recent,
+   9–20% at a 1% target and AUC falls by 0.06–0.17 (Section 10.9). The method needs recent,
    representative benign traffic.
 2. **A clean benign sample is assumed.** We did not measure what happens when the calibration
    sample itself contains attacks.
 3. **The fusion needs attacks in the stream.** With about 150 hidden attacks among 30,000 flows
    it is slightly worse than the benign-only kNN score (Section 10.5).
-4. **Low-volume attacks that resemble normal traffic are missed**: web attacks (7% detected at 5%
-   false alarms) and botnet traffic (34%) on CIC-IDS-2017 (Section 10.8).
-5. **The GA's contribution inside the fused detector is small** (+0.007 detection at 1% false
-   alarms). Its clear benefit is for the benign-only kNN score at low false-alarm rates, and
-   on CSE-CIC-IDS2018 it lowered that score's AUC.
+4. **Low-volume attacks that resemble normal traffic are missed**: web attacks (8% detected at 5%
+   false alarms) and botnet traffic (35%) on CIC-IDS-2017 (Section 10.8).
+5. **Feature selection contributes little inside the fused detector** (+0.009 detection at 1% false
+   alarms). Its clear benefit is for the benign-only kNN score at low false-alarm rates.
 6. **Scope.** Detection is binary; naming the type needs about a hundred labelled alarms and
    misses rare types (Section 10.13). 30 flow-level features without payload or TCP flags; four
    public testbed datasets, not production traffic. The random-split protocol is optimistic
@@ -955,13 +987,13 @@ hundred to name.
    test pairs. Chosen without the target dataset, no subset improves supervised transfer. We
    withdraw the earlier claim.
 4. Detection that is *relative to the target's own benign traffic* does work without any attack
-   label and without source data. BRACE reaches 0.980 / 0.972 / 0.998 AUC on the three datasets
-   and 0.968 on the held-out CSE-CIC-IDS2018, within 0.02 of a supervised model that has the
+   label and without source data. BRACE reaches 0.979 / 0.972 / 0.998 AUC on the three datasets
+   and 0.969 on the held-out CSE-CIC-IDS2018, within 0.02 of a supervised model that has the
    target's labels, at a controlled false-alarm rate.
 5. Metaheuristic feature selection is possible on an unlabelled network through a fitness that
    needs no attack label. It raises the detection rate of the benign-only detector at 1% false
-   alarms by 0.11 on average; all eight optimisers tested beat random search, with small
-   differences between them.
+   alarms by 0.11 on average. Of fourteen optimisers from 1975 to 2023, all beat random search;
+   golden jackal optimisation (2022), now BRACE's selector, ranks 3 and ahead of the genetic algorithm.
 6. The method depends on benign calibration traffic that matches the monitored traffic. Under
    day-to-day drift its false-alarm guarantee fails. This is its main open problem.
 
@@ -1091,6 +1123,26 @@ repository, github.com/vinhqdang/cross_ids, accessed November 2026.
 
 [36] A. Ziai, "Active learning for network intrusion detection," arXiv:1904.01555, 2019.
 
+[37] N. Chopra and M. M. Ansari, "Golden jackal optimization: A novel nature-inspired optimizer for
+engineering applications," *Expert Systems with Applications*, vol. 198, 116924, 2022.
+
+[38] A. A. Heidari, S. Mirjalili, H. Faris, I. Aljarah, M. Mafarja, and H. Chen, "Harris hawks
+optimization: Algorithm and applications," *Future Generation Computer Systems*, vol. 97,
+pp. 849–872, 2019.
+
+[39] A. Faramarzi, M. Heidarinejad, S. Mirjalili, and A. H. Gandomi, "Marine predators algorithm:
+A nature-inspired metaheuristic," *Expert Systems with Applications*, vol. 152, 113377, 2020.
+
+[40] S. Li, H. Chen, M. Wang, A. A. Heidari, and S. Mirjalili, "Slime mould algorithm: A new method
+for stochastic optimization," *Future Generation Computer Systems*, vol. 111, pp. 300–323, 2020.
+
+[41] H. Su, D. Zhao, A. A. Heidari, L. Liu, X. Zhang, M. Mafarja, and H. Chen, "RIME: A
+physics-based optimization," *Neurocomputing*, vol. 532, pp. 183–214, 2023.
+
+[42] Y. Liu and J. Xie, "Cauchy combination test: a powerful test with analytic p-value
+calculation under arbitrary dependency structures," *Journal of the American Statistical
+Association*, vol. 115, no. 529, pp. 393–402, 2020.
+
 ```{=typst}
 #pagebreak()
 ```
@@ -1105,8 +1157,9 @@ python experiments/01_harmonise.py                 # base tables and the 30-feat
 python experiments/02_supervised_benchmark.py      # Section 10.1
 python experiments/05_shift_diagnosis.py           # Section 10.2
 python experiments/08_supervised_fs_revisited.py   # Section 10.3
-python experiments/09_final.py --seeds 5           # Sections 10.4 - 10.6, 10.8
+python experiments/09_final.py --seeds 5 --opt gjo    # Sections 10.4 - 10.6, 10.8 (--opt ga: first version)
 python experiments/07_optimisers.py --part B --runs 3 --budget 300 --fitness pu_pauc   # Section 10.7
+python experiments/07_optimisers.py --part B --runs 3 --budget 300 --fitness pu_pauc --algos hho,mpa,sma,gjo,rime --tag _recent
 python experiments/09_final.py --protocol temporal --datasets CIC-IDS-2017 --tag _temporal
 python experiments/09_final.py --datasets CSE-CIC-IDS2018 --tag _external
 python experiments/03_benign_detectors.py --seeds 2

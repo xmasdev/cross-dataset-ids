@@ -19,7 +19,7 @@ external validation set.
 4. **BRACE** (Benign-Relative Anomaly scoring with Calibrated Evolutionary selection): do not
    transfer a classifier. On the target network, use a sample of its own benign traffic and its
    own unlabelled stream: benign-anchored features, a kNN distance score on a feature subset
-   chosen by a genetic algorithm with a **label-free fitness**, a benign-vs-unlabelled
+   chosen by golden jackal optimisation (2022) with a **label-free fitness**, a benign-vs-unlabelled
    classifier, and a calibrated fusion of the two. No source data and no attack label is used.
 5. **Knowledge from other datasets helped at no stage**: a pre-trained model adds nothing to
    BRACE and names 0–9% of attack types; with about a hundred labelled alarms, 71–93% of
@@ -39,7 +39,7 @@ Full results, limitations included, are in `reports/09_final_report.md` (PDF and
 │   ├── knn.py                # GPU kNN scorer
 │   ├── detectors.py          # 13 benign-only detectors
 │   ├── pu.py                 # benign-vs-unlabelled classifier
-│   ├── optimisers.py         # RS, greedy, SA, GA, binary PSO, binary DE, GWO, WOA, NSGA-II
+│   ├── optimisers.py         # 14 optimisers: RS, greedy, SA, GA, PSO, DE, GWO, WOA, NSGA-II, HHO, MPA, SMA, GJO, RIME
 │   ├── models.py             # 13 supervised models, DANN, Deep CORAL
 │   └── metrics.py, config.py
 ├── experiments/              # one script per experiment, each writes CSVs to results/v2/
@@ -86,7 +86,7 @@ python experiments/01_harmonise.py
 python experiments/02_supervised_benchmark.py
 python experiments/05_shift_diagnosis.py
 python experiments/08_supervised_fs_revisited.py
-python experiments/09_final.py --seeds 5
+python experiments/09_final.py --seeds 5 --opt gjo        # --opt ga reproduces the first version
 python experiments/07_optimisers.py --part B --runs 3 --budget 300 --fitness pu_pauc
 python experiments/09_final.py --protocol temporal --datasets CIC-IDS-2017 --tag _temporal
 python experiments/09_final.py --datasets CSE-CIC-IDS2018 --tag _external

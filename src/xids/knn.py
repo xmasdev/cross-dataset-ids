@@ -4,6 +4,7 @@ score(x) = mean Euclidean distance from x to its k nearest reference flows,
            computed on the selected feature columns and divided by sqrt(#features)
            so that scores of different subsets are on a comparable scale.
 """
+import os
 import numpy as np
 import torch
 
@@ -20,7 +21,7 @@ def _sqdist(q, r):
 
 
 @torch.no_grad()
-def knn_score(q, ref, k=5, cols=None, weights=None, loo=False, chunk=16384):
+def knn_score(q, ref, k=5, cols=None, weights=None, loo=False, chunk=int(os.environ.get("XIDS_KNN_CHUNK", 16384))):
     """Anomaly score of every row of q. Returns a torch tensor on the device.
 
     cols    : indices of the features to use (None = all)

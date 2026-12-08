@@ -15,7 +15,7 @@ final report (`09_final_report.pdf`).
    *normal* looks like on the new network and flags what is unusual there.
 5. It needs a sample of clean traffic and the live unlabelled traffic of the new network, and
    no attack labels. It reaches 0.97–0.998 AUC, within 0.02 of a model that has the labels.
-6. A genetic algorithm picks the features using a score that can be computed without labels.
+6. A metaheuristic (golden jackal optimisation, 2022) picks the features using a score that can be computed without labels.
 
 ## 2. Terms you must be able to explain
 
@@ -49,12 +49,13 @@ final report (`09_final_report.pdf`).
 | Supervised, other dataset | 0.42–0.49 AUC |
 | Features that flip direction | 11 of 30 |
 | Mid-sem selection: chosen on test pairs / chosen properly | 0.65–0.72 / 0.46–0.58 |
-| BRACE (CIC-IDS-2017 / UNSW-NB15 / TON_IoT) | 0.980 / 0.972 / 0.998 |
+| BRACE (CIC-IDS-2017 / UNSW-NB15 / TON_IoT) | 0.979 / 0.972 / 0.998 |
 | Supervised with the target's labels | 0.998 / 0.985 / 1.000 |
 | Best supervised transfer (oracle choice) | 0.870 / 0.721 / 0.846 |
-| kNN detection at 1% false alarms, before → after GA | 0.30→0.53, 0.49→0.71, 0.67→0.79 |
-| External dataset CSE-CIC-IDS2018, BRACE | 0.968 (labelled reference 0.981) |
-| Calibrated on a different day | AUC 0.922 / 0.796; false alarms 6–23% instead of 1% |
+| kNN detection at 1% false alarms, before → after feature selection | 0.30→0.57, 0.49→0.70, 0.67→0.81 |
+| Optimisers compared | 14 (1975–2023); golden jackal (2022) ranks 3rd, GA 4th |
+| External dataset CSE-CIC-IDS2018, BRACE | 0.969 (labelled reference 0.981) |
+| Calibrated on a different day | AUC 0.922 / 0.804; false alarms 8.5% / 19.7% instead of 1% |
 
 ## 4. Likely questions and answers
 
@@ -87,19 +88,24 @@ The kNN part is. The second part is not: the benign-vs-unlabelled classifier lea
 attacks hidden in the stream, and finds attacks that look normal feature by feature, such as
 port scans (kNN detects 2%, the classifier 94%).
 
-**Q6. How can a GA select features without labels?**
+**Q6. How can a metaheuristic select features without labels?**
 Fix the threshold from benign flows so that 5% of benign flows would alarm. Then count the
 alarms on the unlabelled stream. Alarm rate = π·TPR + (1−π)·α, where π is the unknown attack
 share. π and α are the same for every subset, so the subset with the most alarms has the
 highest true detection rate. We never need to know which flows are attacks.
 
-**Q7. How much does the GA actually help?**
-For the kNN detector at 1% false alarms: +0.11 detection on average, 99 wins in 120 runs.
-In AUC the gain is small, and inside the fused detector it adds only +0.007. We report both.
+**Q7. How much does feature selection actually help?**
+For the kNN detector at 1% false alarms: +0.11 detection on average, 100 wins in 120 runs.
+In AUC the gain is small, and inside the fused detector it adds only +0.009. We report both.
 
-**Q8. Which optimiser is best?**
-Grey wolf and whale reach the highest fitness; GA is mid-table; all beat random search; the
-differences are small. Greedy forward selection is competitive at a budget of 300 evaluations.
+**Q8. Isn't the genetic algorithm an old technique? Which optimiser is best?**
+We compared 14 optimisers on the same label-free fitness, including five published 2019–2023
+(Harris hawks, marine predators, slime mould, golden jackal, RIME). Grey wolf (2014) and whale
+(2016) reach the highest fitness, golden jackal (2022) is third, the GA fourth; all beat random
+search and the differences are small. BRACE now uses golden jackal optimisation. Swapping it for
+the GA changes BRACE's AUC by 0.001 (p = 0.20), so the method does not depend on the optimiser.
+Newer is not automatically better: the other four recent algorithms ranked lower, because they
+were designed for long continuous searches and we allow only 300 evaluations.
 
 **Q9. Where do you get clean benign traffic in practice?**
 From a period the operator trusts: a maintenance window, a sandboxed baseline, or traffic already
@@ -113,8 +119,8 @@ better one, but at 0.5% it is slightly below plain kNN, so in that regime kNN al
 
 **Q11. What is the biggest weakness?**
 Drift of benign traffic. If the calibration sample is from a different day than the monitored
-traffic, false alarms rise to 6–9% (CIC-IDS-2017) and 20–23% (CSE-CIC-IDS2018) when 1% was
-requested, and AUC falls to 0.922 and 0.796. The calibration sample must be recent and refreshed.
+traffic, false alarms rise to about 8.5% (CIC-IDS-2017) and 20% (CSE-CIC-IDS2018) when 1% was
+requested, and AUC falls to 0.922 and 0.804. The calibration sample must be recent and refreshed.
 
 **Q12. Which attacks does it miss?**
 Web attacks (7% detected at 5% false alarms) and botnet traffic (34%) on CIC-IDS-2017. They are
@@ -129,7 +135,7 @@ The classifier settings and the fitness were chosen on separate development seed
 was not evaluated until the method was frozen, then run once.
 
 **Q15. Why was the fourth dataset added?**
-As an external check: a dataset the method was not designed on. BRACE reaches 0.968 there.
+As an external check: a dataset the method was not designed on. BRACE reaches 0.969 there.
 
 **Q16. Is the result statistically significant?**
 Over 120 paired runs (Wilcoxon signed-rank): BRACE vs kNN p = 1×10⁻⁹, BRACE vs classifier alone
@@ -147,7 +153,7 @@ unlabelled traffic. We also tested the already-trained model directly: trained o
 and applied to the third it scores 0.33–0.71 AUC and catches 1–22% of attacks at 1% false
 alarms. Added to BRACE it gives no gain (slightly worse as a third score, unchanged as extra
 features). What carries over to a new network is the procedure, not the model: the same code
-and settings gave 0.968 on a fourth dataset.
+and settings gave 0.969 on a fourth dataset.
 
 **Q19. What about precision and recall? High accuracy is easy when most traffic is benign.**
 We do not report accuracy for that reason; AUC does not depend on the class mix. At a 1%
@@ -169,11 +175,16 @@ Yes: calibrating on two clean days instead of one. Ranking improved when attacks
 0.75 to 0.84 on CIC-IDS-2017), but false alarms stayed at 6–8% and 24–28% against a 1% target.
 Each day in these testbeds has its own traffic mix, so it remains open.
 
+**Q22. Fisher's method (1932) for combining scores is old too. Did you try anything newer?**
+Yes: the Cauchy combination test (Liu and Xie, 2020), which stays valid when the two scores are
+correlated. Over the same 120 runs it was slightly worse in AUC (−0.004, consistent) and equal in
+detection at 1% false alarms, so we kept Fisher's method. That is a measured choice.
+
 ## 5. Things not to claim
 
 - Do not say BRACE "solves" cross-dataset generalisation. It avoids the transfer problem and
   has the limits listed above.
-- Do not say the GA is the main source of the improvement. The main source is scoring relative
+- Do not say the metaheuristic is the main source of the improvement. The main source is scoring relative
   to the target's own benign traffic.
 - Do not quote the mid-semester DA-MFS numbers as a positive result.
 - Do not say BRACE identifies attack types without labels. It needs about a hundred labelled alarms.

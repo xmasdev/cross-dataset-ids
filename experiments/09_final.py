@@ -35,6 +35,7 @@ ap.add_argument("--seeds", type=int, default=5); ap.add_argument("--budget", typ
 ap.add_argument("--prev", default="natural,0.1,0.02,0.005"); ap.add_argument("--ncal", default="6000,20000")
 ap.add_argument("--nadapt", type=int, default=30000); ap.add_argument("--datasets", default=",".join(DATASETS))
 ap.add_argument("--protocol", default="random"); ap.add_argument("--tag", default="")
+ap.add_argument("--opt", default="ga", help="optimiser for the feature-selection step (see xids.optimisers.ALGOS)")
 a = ap.parse_args()
 path = os.path.join(OUT, f"final_methods{a.tag}.csv"); fpath = os.path.join(OUT, f"final_families{a.tag}.csv")
 done = set()
@@ -66,7 +67,7 @@ for name in a.datasets.split(","):
                     sp = make_target_split(yall, seed, ncal, a.nadapt, prev, 100000)
                 ctx = TargetContext(name, seed, POOL_V2, split=sp, data=data)
                 y = ctx.y_test; fam = fam_all[ctx.i_test]; rows, frows = [], []
-                base = dict(target=name, protocol=a.protocol, prev=prev_s, seed=seed, n_cal=ncal, n_adapt=len(ctx.i_adapt),
+                base = dict(target=name, protocol=a.protocol, optimiser=a.opt, prev=prev_s, seed=seed, n_cal=ncal, n_adapt=len(ctx.i_adapt),
                             att_frac=float(ctx.y_adapt.mean()), n_att=int(ctx.y_adapt.sum()))
 
                 def add(method, s, s_thr, extra=None):
@@ -81,7 +82,7 @@ for name in a.datasets.split(","):
                 sc = lambda m, part: ctx.scores(m, part).cpu().numpy()
                 sk, skt = sc(ALL, "test"), sc(ALL, "thr"); add("knn_all", sk, skt, dict(k=d))
                 t1 = time.time(); f_all = ctx.fitness(ALL, "pu_pauc")
-                res = optimise("ga", lambda m: ctx.fitness(m, "pu_pauc"), d, a.budget, seed); gm = res["best_mask"]
+                res = optimise(a.opt, lambda m: ctx.fitness(m, "pu_pauc"), d, a.budget, seed); gm = res["best_mask"]
                 sg, sgt = sc(gm, "test"), sc(gm, "thr")
                 add("knn_ga", sg, sgt, dict(k=int(gm.sum()), features=",".join(np.array(POOL_V2)[gm]), fit_sel=res["best_fit"], fit_all=f_all, secs=time.time() - t1))
                 Zb = torch.cat([ctx.Z["ref"], ctx.Z["sel"]]).cpu().numpy(); Zu = ctx.Z["adapt"].cpu().numpy()
@@ -91,6 +92,9 @@ for name in a.datasets.split(","):
                 fz = lambda s1, t1_, s2, t2_: -np.log(pvals(s1, t1_)) - np.log(pvals(s2, t2_))
                 add("brace", fz(sg, sgt, sp_, spt), fz(sgt, sgt, spt, spt))
                 add("fisher_all", fz(sk, skt, sp_, spt), fz(skt, skt, spt, spt))
+                # Cauchy combination test (Liu and Xie, JASA 2020): valid under arbitrary dependence between the p-values
+                cz = lambda s1, t1_, s2, t2_: (np.tan((0.5 - pvals(s1, t1_)) * np.pi) + np.tan((0.5 - pvals(s2, t2_)) * np.pi)) / 2
+                add("brace_cct", cz(sg, sgt, sp_, spt), cz(sgt, sgt, spt, spt))
                 if ctx.y_adapt.sum() >= 20:
                     m = LGBMClassifier(n_estimators=200, num_leaves=31, learning_rate=0.1, class_weight="balanced", n_jobs=8, verbose=-1,
                                        random_state=seed).fit(Zu, ctx.y_adapt)

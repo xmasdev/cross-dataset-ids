@@ -89,7 +89,7 @@ def fig_main():
     D = rd("final_methods.csv"); D = D[(D.protocol == "random") & (D.n_cal == 6000) & (D.prev == "natural")]
     S = rd("supervised_benchmark.csv"); best = S[(S.protocol.isin(["pair", "lodo"])) & (S.model != "majority")].groupby(["target", "protocol", "rep", "model"]).auc.mean().groupby("target").max()
     meth = [("xfer", "best supervised transfer from other datasets (oracle choice of model)", MUTED), ("knn_all", "kNN to local benign flows, all features", AQUA),
-            ("knn_ga", "kNN + label-free GA selection", YELLOW), ("pu", "benign-vs-unlabelled classifier", VIOLET), ("brace", "BRACE (fusion)", BLUE),
+            ("knn_ga", "kNN + label-free golden jackal selection", YELLOW), ("pu", "benign-vs-unlabelled classifier", VIOLET), ("brace", "BRACE (fusion)", BLUE),
             ("sup_target", "supervised with target labels (upper reference)", ORANGE)]
     fig, ax = plt.subplots(figsize=(7.4, 3.6)); w = 0.13; x = np.arange(3)
     for k, (m, name, col) in enumerate(meth):
@@ -122,13 +122,13 @@ def fig_prevalence():
     plt.tight_layout(); save("v2_prevalence.png")
 
 
-# ---------------------------------------------------------------- 6. what the GA buys: detection at 1% false alarms
+# ---------------------------------------------------------------- 6. what feature selection buys: detection at 1% false alarms
 def fig_ga():
     D = rd("final_methods.csv"); D = D[(D.protocol == "random") & (D.n_cal == 6000)]; D["prev"] = D.prev.astype(str); prevs = ["natural", "0.1", "0.02", "0.005"]
     fig, axs = plt.subplots(1, 3, figsize=(7.6, 2.7), sharey=True)
     for c, t in enumerate(T3):
         ax = axs[c]; w = 0.36; x = np.arange(4)
-        for k, (m, name, col) in enumerate([("knn_all", "kNN, all 30 features", AQUA), ("knn_ga", "kNN, GA-selected subset (label-free fitness)", YELLOW)]):
+        for k, (m, name, col) in enumerate([("knn_all", "kNN, all 30 features", AQUA), ("knn_ga", "kNN, golden-jackal-selected subset (label-free fitness)", YELLOW)]):
             g = D[(D.target == t) & (D.method == m)].groupby("prev")["tpr@0.01"].agg(["mean", "std"]).reindex(prevs)
             ax.bar(x + (k - 0.5) * (w + 0.03), g["mean"], w, color=col, label=name, yerr=g["std"], error_kw=dict(ecolor=INK2, lw=0.8))
         ax.set_xticks(x); ax.set_xticklabels(["natural", "10%", "2%", "0.5%"]); ax.set_title(t); ax.grid(axis="x", visible=False); ax.set_ylim(0, 1)
@@ -140,17 +140,19 @@ def fig_ga():
 
 # ---------------------------------------------------------------- 7. optimisers on the label-free fitness
 def fig_optimisers():
-    R = rd("optimisers_large.csv")
-    names = {"rs": "Random search", "sfs": "Greedy forward", "sa": "Simulated annealing", "ga": "Genetic algorithm", "pso": "Binary PSO", "de": "Binary DE",
-             "gwo": "Grey wolf", "woa": "Whale", "nsga2": "NSGA-II"}
-    ts = [t for t in T3 if (R.target == t).any()]; fig, axs = plt.subplots(1, len(ts), figsize=(2.6 * len(ts), 3.0), squeeze=False, sharey=True)
+    R = rd("optimisers_all.csv")
+    names = {"rs": "Random search", "sfs": "Greedy forward (1971)", "sa": "Simulated annealing (1983)", "ga": "Genetic algorithm (1975)", "pso": "Binary PSO (1997)",
+             "de": "Binary DE (1997)", "gwo": "Grey wolf (2014)", "woa": "Whale (2016)", "nsga2": "NSGA-II (2002)", "hho": "Harris hawks (2019)",
+             "mpa": "Marine predators (2020)", "sma": "Slime mould (2020)", "gjo": "Golden jackal (2022)", "rime": "RIME (2023)"}
+    ts = [t for t in T3 if (R.target == t).any()]; fig, axs = plt.subplots(1, len(ts), figsize=(2.75 * len(ts), 4.2), squeeze=False, sharey=True)
     order = R.assign(r=R.groupby("target").best_fit.rank()).groupby("algo").r.mean().sort_values().index.tolist()
     for c, t in enumerate(ts):
         ax = axs[0, c]; G = R[R.target == t]
         for i, algo in enumerate(order):
             v = G[G.algo == algo].best_fit.to_numpy()
-            ax.scatter(v, np.full(len(v), i), s=14, color=BLUE, alpha=0.35, zorder=2, linewidth=0)
-            ax.scatter(v.mean(), i, s=46, color=BLUE, zorder=3, edgecolor="white", linewidth=1)
+            col = YELLOW if algo == "gjo" else BLUE
+            ax.scatter(v, np.full(len(v), i), s=14, color=col, alpha=0.35, zorder=2, linewidth=0)
+            ax.scatter(v.mean(), i, s=46, color=col, zorder=3, edgecolor="white", linewidth=1)
         fa = G.fit_all.iloc[0]; ax.axvline(fa, color=MUTED, lw=1, ls=(0, (3, 3)))
         ax.text(fa, len(order) - 0.45, " all 30 features", color=MUTED, fontsize=7.5, ha="left")
         ax.set_title(t); ax.set_xlabel("label-free fitness reached\n(300 evaluations)"); ax.grid(axis="y", visible=False); ax.set_ylim(-0.6, len(order) - 0.1); ax.locator_params(axis="x", nbins=4)
@@ -182,7 +184,7 @@ def fig_temporal():
     cfg = [c for c in cfg if ((D.target == c[0]) & (D.protocol == c[1])).any()]
     fig, axs = plt.subplots(1, 2, figsize=(8.6, 3.0)); w = 0.2; x = np.arange(len(cfg))
     for ax, met, yl in ((axs[0], "auc", "ROC AUC"), (axs[1], "fpr@0.05", "false-alarm rate at a 5% target")):
-        for k, (m, name, col) in enumerate([("knn_all", "kNN, all features", AQUA), ("knn_ga", "kNN + GA", YELLOW), ("pu", "benign-vs-unlabelled", VIOLET), ("brace", "BRACE", BLUE)]):
+        for k, (m, name, col) in enumerate([("knn_all", "kNN, all features", AQUA), ("knn_ga", "kNN + selection", YELLOW), ("pu", "benign-vs-unlabelled", VIOLET), ("brace", "BRACE", BLUE)]):
             v = [D[(D.target == t) & (D.protocol == p) & (D.method == m)][met].mean() for t, p, _ in cfg]
             ax.bar(x + (k - 1.5) * (w + 0.01), v, w, color=col, label=name)
         ax.set_xticks(x); ax.set_xticklabels([c[2] for c in cfg], fontsize=7, color=INK2); ax.set_ylabel(yl); ax.grid(axis="x", visible=False)
@@ -223,9 +225,9 @@ def fig_pipeline():
     box(0.5, 31, 21, 10, "Benign calibration\nflows of the target\n(known-clean window)", fc="#eaf6f1", ec=AQUA, fs=7.5)
     box(0.5, 6, 21, 10, "Unlabelled live stream\nof the target (benign +\nunknown attacks)", fc="#fdf3e4", ec=YELLOW, fs=7.5)
     box(26, 18.5, 14, 10, "Benign-\nanchored\nquantiles", fs=7.5)
-    box(44.5, 31, 22, 10, "kNN distance to benign\nreference, on the subset\nchosen by the GA", fs=7.5)
+    box(44.5, 31, 22, 10, "kNN distance to benign\nreference, on the subset\nchosen by golden jackal opt.", fs=7.5)
     box(44.5, 6, 22, 10, "Benign-vs-unlabelled\nclassifier\n(5 bagged boosters)", fs=7.5)
-    box(44.5, 19.5, 22, 8, "GA fitness: tail alarm rate\nof the unlabelled stream\n(needs no attack label)", fc="#fff8e6", ec=YELLOW, fs=6.8)
+    box(44.5, 19.5, 22, 8, "Selection fitness: tail alarm\nrate of the unlabelled stream\n(needs no attack label)", fc="#fff8e6", ec=YELLOW, fs=6.8)
     box(70.5, 18.5, 12, 10, "Conformal\np-values +\nFisher fusion", fs=7.5)
     box(86.5, 18.5, 13, 10, "Alarm at a\nchosen false-\nalarm rate", fc="#eaf1fb", bold=True, fs=7.5)
     arrow(22.1, 36, 26, 26.5); arrow(22.1, 11, 26, 20.5); arrow(40.6, 26, 44.5, 34); arrow(40.6, 21, 44.5, 12)
@@ -238,7 +240,7 @@ if __name__ == "__main__":
     only = sys.argv[1:]
     for name, fn, need in [("supervised", fig_supervised, "supervised_benchmark.csv"), ("direction", fig_direction, "diag_direction.csv"),
                            ("leak", fig_leak, "supfs_summary.csv"), ("main", fig_main, "final_methods.csv"), ("prevalence", fig_prevalence, "final_methods.csv"),
-                           ("ga", fig_ga, "final_methods.csv"), ("optimisers", fig_optimisers, "optimisers_large.csv"), ("families", fig_families, "final_families.csv"),
+                           ("ga", fig_ga, "final_methods.csv"), ("optimisers", fig_optimisers, "optimisers_all.csv"), ("families", fig_families, "final_families.csv"),
                            ("temporal", fig_temporal, "final_methods.csv"), ("detectors", fig_detectors, "benign_detectors.csv"), ("pipeline", fig_pipeline, None)]:
         if (not only or name in only) and (need is None or have(need)):
             try:

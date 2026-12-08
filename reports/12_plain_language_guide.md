@@ -132,7 +132,8 @@ scale has to come from the network itself.
 **Step 2. Score A: how far from normal?** For each live flow, find the five most similar Sunday
 flows and measure the distance. Far from everything seen on Sunday means suspicious.
 
-**Step 3. Choose the features with a genetic algorithm.** Not all 30 features help. A genetic
+**Step 3. Choose the features with a metaheuristic.** Not all 30 features help. Golden jackal
+optimisation (published 2022), a search method inspired by how jackal pairs hunt,
 algorithm tries different combinations and keeps the best. The clever part is how it knows
 which is "best" without labels (Section 8).
 
@@ -146,7 +147,7 @@ but there are suddenly far too many of them.
 so that a chosen share of normal traffic, say 1%, raises an alarm. The operator decides that
 number in advance.
 
-## 8. How can a genetic algorithm choose features without labels?
+## 8. How can a search algorithm choose features without labels?
 
 This is the main new idea, so understand it well.
 
@@ -163,7 +164,7 @@ which.
 
 The alarms from normal flows are the same for both (5% of 29,400), because we fixed that. So
 **the feature set with more total alarms is the one catching more attacks.** We can count total
-alarms without knowing which flows are attacks. The genetic algorithm simply looks for the
+alarms without knowing which flows are attacks. The search algorithm simply looks for the
 feature set with the most alarms.
 
 As a formula: **alarm rate = π × (detection rate) + (1 − π) × α**, where π is the unknown share
@@ -180,7 +181,7 @@ sets.
 |---|---|---|---|---|
 | Ordinary model brought from another network | about 0.47 | about 0.47 | about 0.47 | – |
 | Best transfer result anyone could pick with hindsight | 0.870 | 0.721 | 0.846 | – |
-| **BRACE, no attack labels** | **0.980** | **0.972** | **0.998** | **0.968** |
+| **BRACE, no attack labels** | **0.979** | **0.972** | **0.998** | **0.969** |
 | Model that was given all the answers (the ceiling) | 0.998 | 0.985 | 1.000 | 0.981 |
 
 BRACE is within 0.02 of the ceiling everywhere. The fourth dataset was locked away until the
@@ -190,13 +191,15 @@ method was final, then tried once.
 
 | | CIC-IDS-2017 | UNSW-NB15 | TON_IoT |
 |---|---|---|---|
-| Recall: of 100 attacks, how many are flagged | 80 | 78 | 96 |
-| Precision: of 100 alarms, how many are real | 95 | 99 | 100 |
+| Recall: of 100 attacks, how many are flagged | 81 | 79 | 96 |
+| Precision: of 100 alarms, how many are real | 94 | 99 | 100 |
 
-**What the genetic algorithm adds.** For Score A alone, attacks caught at 1% false alarms rise
-from 30 / 49 / 67 to 53 / 71 / 79 out of 100. We compared nine search methods; all eight
-"intelligent" ones beat random guessing, grey wolf and whale were best, and the differences were
-small.
+**What the search algorithm adds.** For Score A alone, attacks caught at 1% false alarms rise
+from 30 / 49 / 67 to 57 / 70 / 81 out of 100. We compared fourteen search methods, from the
+genetic algorithm (1975) to RIME (2023). All beat random guessing. Golden jackal optimisation
+(2022) came third and ahead of the genetic algorithm, so BRACE now uses it. Swapping one for the
+other does not change BRACE's results, which shows the idea does not depend on one algorithm.
+Newer is not automatically better: four other recent algorithms came lower.
 
 **Naming the attack type.** BRACE says "attack" or "normal". To say *which* attack, a human
 labels about 120 alarms, and then 92 / 72 / 89 out of 100 detected attacks get the right name.
@@ -223,7 +226,7 @@ they change nothing, and they name almost no attack types correctly (0 to 9 out 
 
 **New (say "to our knowledge"):**
 
-1. Choosing features with a genetic algorithm **on the new network, without labels**, using the
+1. Choosing features with a metaheuristic (golden jackal optimisation) **on the new network, without labels**, using the
    alarm-counting idea of Section 8. Every earlier paper we found needs labels and works inside
    one dataset.
 2. Putting the pieces together (distance score, stream classifier, calibrated combination,
@@ -243,14 +246,14 @@ our conclusion.
 Say these yourself before the panel asks.
 
 - **Normal traffic changes from day to day.** If the clean sample is from a different day than
-  the traffic being watched, false alarms rise from the 1% we asked for to 6–23%. We tried using
+  the traffic being watched, false alarms rise from the 1% we asked for to about 8–20%. We tried using
   two clean days; it did not fix it. This is the main open problem.
 - **It needs a clean sample.** We did not test what happens if attacks are hiding in it.
 - **Very few attacks.** If the live traffic contains fewer than about 150 attacks, Score A alone
   is slightly better than the combination.
 - **Some attacks are missed.** Web attacks (7 of 100 caught) and botnet traffic (34 of 100) on
   CIC-IDS-2017 look like ordinary web browsing.
-- **The genetic algorithm is not the hero.** It clearly helps Score A, but inside the final
+- **The search algorithm is not the hero.** It clearly helps Score A, but inside the final
   combination it adds very little. The big gain comes from judging traffic against the
   network's own normal behaviour.
 
@@ -262,10 +265,10 @@ No, and this is the most likely tough question.
   normal* and training on it. Anyone can do that and get 0.99. It is useless in practice
   because nobody has those marks for their own network.
 - **BRACE uses zero attack marks.** It only needs a quiet period and the live traffic.
-- The fair comparison is BRACE (0.980 / 0.972 / 0.998) against the model given all the marks
+- The fair comparison is BRACE (0.979 / 0.972 / 0.998) against the model given all the marks
   (0.998 / 0.985 / 1.000).
 - What moves from network to network is the **recipe**, not a trained model. The same code and
-  settings, untouched, gave 0.968 on the fourth dataset.
+  settings, untouched, gave 0.969 on the fourth dataset.
 
 ## 14. Why we did it this way
 
@@ -288,7 +291,7 @@ people, roughly three and a half minutes each.
 | Diagnosis and audit | 6–8 | first | features flip meaning; our mid-semester gain was a selection effect |
 | The method | 9–11 | second | do not move the model, move the procedure; the label-free fitness |
 | Main results | 12–15 | second | within 0.02 of the ceiling with zero attack labels |
-| Metaheuristics, pre-trained models, attack types | 16–18 | third | GA helps Score A; pre-trained models add nothing; ~100 labels to name types |
+| Metaheuristics, pre-trained models, attack types | 16–18 | third | 14 optimisers, golden jackal chosen; pre-trained models add nothing; ~100 labels to name types |
 | Validation, limits, novelty, conclusion | 19–22 | third | holds on a held-out dataset; drift is the open problem |
 
 If you are short of time, skip slides 13, 17 and 18 and mention them in one sentence.
@@ -306,7 +309,7 @@ comes within 0.02 of a detector that was given all of them."
 |---|---|
 | "to our knowledge, this combination is new" | "nobody has ever done this" |
 | "detects attacks on an unseen network without attack labels" | "solves cross-dataset generalisation" |
-| "the genetic algorithm improves the distance score" | "the genetic algorithm gives the improvement" |
+| "the metaheuristic improves the distance score" | "the metaheuristic gives the improvement" |
 | "we found and corrected an error in our mid-semester evaluation" | "the mid-semester result was fine" |
 | "about a hundred labels to name the attack type" | "it identifies attack types automatically" |
 
@@ -322,7 +325,7 @@ For detailed questions and answers, see `11_final_viva_notes.pdf` (21 questions)
 | Calibration sample / clean sample | Traffic from a period believed to be attack-free |
 | Unlabelled stream / live traffic | Current traffic with no marks on it |
 | kNN | "k nearest neighbours": compare a flow with the most similar known flows |
-| Metaheuristic | A search method inspired by nature (genetic algorithm, particle swarm, grey wolf) |
+| Metaheuristic | A search method inspired by nature (genetic algorithm, grey wolf, golden jackal) |
 | Fitness | The score a metaheuristic tries to maximise |
 | Domain adaptation | Techniques that try to make two datasets look alike before transferring a model |
 | Drift | Normal behaviour changing over time |

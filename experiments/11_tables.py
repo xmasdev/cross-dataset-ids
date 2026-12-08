@@ -88,9 +88,9 @@ for f, title in (("final_methods_temporal.csv", "T11 temporal protocol"), ("fina
             md(D.groupby(["target", "protocol", "n_cal", "prev", "method"])[met].mean().unstack("method")[["knn_all", "knn_ga", "pu", "fisher_all", "brace", "sup_target"]], f"{title}: {met}")
         out.append(f"\nseeds per config: {D.groupby(['protocol', 'n_cal', 'prev']).seed.nunique().to_dict()}\n")
 
-if have("optimisers_large.csv"):
-    R = rd("optimisers_large.csv")
-    md(R.groupby(["algo", "target"])[["best_fit", "test_auc", "k"]].mean().unstack("target"), "T13 optimisers on the label-free fitness (30 features, budget 300, 3 runs)", ".4f")
+if have("optimisers_all.csv"):
+    R = rd("optimisers_all.csv")
+    md(R.groupby(["algo", "target"])[["best_fit", "test_auc", "k"]].mean().unstack("target"), "T13 optimisers on the label-free fitness (14 optimisers, 30 features, budget 300, 3 runs)", ".4f")
     md(R.groupby("target")[["fit_all", "test_auc_all"]].first(), "T13b all-feature reference", ".4f")
 
 if have("benign_detectors.csv"):
