@@ -180,6 +180,16 @@ Yes: the Cauchy combination test (Liu and Xie, 2020), which stays valid when the
 correlated. Over the same 120 runs it was slightly worse in AUC (−0.004, consistent) and equal in
 detection at 1% false alarms, so we kept Fisher's method. That is a measured choice.
 
+**Q23. Isn't Blanchard et al. (2010) too old to build on?**
+We use it the way one uses a foundational theorem: it is the original proof that a classifier
+separating a clean sample from an unlabelled sample detects the anomalies inside it, with a
+false-alarm rate set in advance. The same framework is still being extended at top venues:
+Katz-Samuels et al. (ICML 2022) for deep out-of-distribution detection, Du et al. (ICLR 2024) on
+the same mixture model (1 − π)·normal + π·anomaly that our fitness uses, and Marandon et al.
+(Annals of Statistics 2024), whose AdaDetect builds on it directly and which we cite as its modern
+form. To our knowledge it has not been applied to cross-network intrusion detection or used as a
+label-free fitness for feature selection; that is our contribution.
+
 ## 5. Things not to claim
 
 - Do not say BRACE "solves" cross-dataset generalisation. It avoids the transfer problem and

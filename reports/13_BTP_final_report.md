@@ -106,7 +106,7 @@ traffic. A detector that needs only these can be set up on any network.
 NIDS [7] optimises accuracy inside one labelled dataset. A subset chosen that way was never required
 to work elsewhere, and its fitness needs labels the new network does not have.
 
-**Evaluation mistakes are easy to make.** Arp et al. [11] list *data snooping*, letting test
+**Evaluation mistakes are easy to make.** Arp et al. [14] list *data snooping*, letting test
 information influence design choices, among the most common pitfalls in security machine learning.
 We found an instance of it in our own Phase I pipeline, and correcting it shaped Phase II.
 
@@ -132,11 +132,26 @@ with the whale optimiser. The search and evaluation happen inside one labelled d
 jackal optimisation [8] (2022) models the cooperative hunting of a jackal pair, with a male and a
 female leader guiding the population.
 
-**Detection from clean and unlabelled data.** Marandon et al. [9] train a classifier to separate a
-clean reference sample from a test sample that may contain anomalies, and show that its scores give
-a detector with a controlled error rate. Bates et al. [10] convert any detector's scores into
-conformal p-values with a guaranteed false-alarm rate using a held-out clean sample. Liu and Xie
-[12] combine p-values in a way that remains valid when they are correlated.
+**Detection from clean and unlabelled data.** The method foundation of BRACE is the
+semi-supervised novelty detection framework of Blanchard, Lee and Scott [9]. They showed that when a
+clean sample of normal data and an unlabelled, possibly contaminated sample are both available, a
+classifier trained to separate the two is a detector of the unknown anomalies, and that its
+false-alarm rate can be fixed in advance. The unlabelled sample is modelled as a mixture
+$(1-\pi)\,P_{\text{normal}} + \pi\,P_{\text{anomaly}}$ with unknown $\pi$, which is exactly the model
+behind BRACE's label-free fitness (Section 7.4).
+
+**Why a 2010 paper is still the right foundation.** The framework is the basis of an active line of
+research. Katz-Samuels et al. [10] (ICML 2022) apply the same setting, labelled normal data plus
+unlabelled "wild" data, to out-of-distribution detection in deep networks; Du et al. [11] (ICLR 2024)
+analyse the same mixture model and prove when unlabelled data helps; and Marandon et al. [12]
+(Annals of Statistics 2024) build directly on it with AdaDetect, which pairs a clean-vs-unlabelled
+classifier with conformal p-values for finite-sample error control. The idea is more useful now than
+in 2010, because unlabelled operational data is abundant and almost free while labelled anomalies
+remain scarce, which is precisely the position of an intrusion detector on a new network. We
+therefore use Blanchard et al. as the theoretical foundation and Marandon et al. as its closest
+modern formulation. Bates et al. [13] convert any detector's scores into conformal p-values with a
+guaranteed false-alarm rate, and Liu and Xie [15] combine p-values in a way that remains valid when
+they are correlated.
 
 **Table 1. Positioning of this work.**
 
@@ -145,12 +160,13 @@ conformal p-values with a guaranteed false-alarm rate using a held-out clean sam
 | Cross-dataset studies [1] | no | yes | no |
 | Domain adaptation [5], [6] | no | yes | no |
 | Metaheuristic feature selection [7] | yes (same dataset) | – | – |
-| Clean-vs-test classification [9] | no | no | no |
+| Clean-vs-unlabelled detection [9], [12] | no | no | no |
 | **BRACE (this work)** | **no** | **no** | **yes, without labels** |
 
-**Gap.** To our knowledge, no prior work selects features with a metaheuristic on an *unlabelled*
-target network for cross-dataset intrusion detection, or combines this with clean-sample
-calibration.
+**Gap.** To our knowledge, the clean-vs-unlabelled framework [9], [12] has not been applied to
+cross-dataset intrusion detection, and no prior work uses it as a label-free fitness for
+metaheuristic feature selection on the target network. Applying and extending it to that setting
+is the contribution of this work.
 
 ## 5. Problem Statement
 
@@ -260,18 +276,18 @@ selection set would alarm, and count the alarms in the stream:
 $$\text{alarm rate}(m) \;=\; \pi \cdot \mathrm{TPR}(m) \;+\; (1-\pi)\cdot \alpha .$$
 
 $\pi$ and $\alpha$ are the same for every subset, so **the subset that raises the most alarms is the
-subset that catches the most attacks**, and it can be found without a single attack label. The
-fitness averages this alarm rate over thresholds between 0.5% and 5%. Golden jackal optimisation
+subset that catches the most attacks**, and it can be found without a single attack label. This
+is the same mixture model as [9] and [11]. The fitness averages this alarm rate over thresholds between 0.5% and 5%. Golden jackal optimisation
 [8] (population 30, 300 evaluations) maximises it; a feature is selected when its continuous
 position in $[-1, 1]$ is positive.
 
 **Step 4 – stream classifier.** Five small gradient-boosting models learn to separate clean-sample
 flows from live-stream flows. Both are mostly normal traffic, so the only consistent difference is
-the hidden attacks; the classifier's score therefore ranks flows by how attack-like they are [9].
+the hidden attacks; the classifier's score therefore ranks flows by how attack-like they are [9], [12].
 It catches attacks that look normal one by one but are unusually frequent, such as port scans.
 
 **Step 5 – calibrated fusion.** Each score is turned into a conformal p-value against the clean
-threshold set [10], the two are combined with Fisher's method ($-\log p_1 - \log p_2$), and the
+threshold set [13], the two are combined with Fisher's method ($-\log p_1 - \log p_2$), and the
 alarm threshold is fixed so that the chosen share of normal traffic (for example 1%) raises an alarm.
 
 **Baselines.** 13 supervised models (logistic regression, linear SVM, naive Bayes, decision tree,
@@ -425,7 +441,7 @@ iterations. Label-free selection raises the kNN detection rate at 1% false alarm
 (100 of 120 runs, p = 1 × 10⁻¹⁴). Swapping golden jackal for the GA changes BRACE's AUC by only
 −0.001 (p = 0.20): the method does not depend on one optimiser. Inside the fusion, selection adds a
 small but significant +0.009 in detection at 1% false alarms (p = 0.001). For the fusion step, the
-2020 Cauchy combination test [12] was also tried; it was slightly but consistently lower in AUC
+2020 Cauchy combination test [15] was also tried; it was slightly but consistently lower in AUC
 (−0.004, p = 2 × 10⁻¹¹), so Fisher's method is kept.
 
 ### 9.7 Which attacks are caught, and can the type be named?
@@ -538,15 +554,26 @@ classification," arXiv:2201.00584, 2022.
 [8] N. Chopra and M. M. Ansari, "Golden jackal optimization: A novel nature-inspired optimizer for
 engineering applications," *Expert Systems with Applications*, vol. 198, 116924, 2022.
 
-[9] A. Marandon, L. Lei, D. Mary, and E. Roquain, "Adaptive novelty detection with false discovery
+[9] G. Blanchard, G. Lee, and C. Scott, "Semi-supervised novelty detection," *Journal of Machine
+Learning Research*, vol. 11, pp. 2973–3009, 2010.
+
+[10] J. Katz-Samuels, J. B. Nakhleh, R. Nowak, and Y. Li, "Training OOD detectors in their natural
+habitats," in *Proc. 39th International Conference on Machine Learning (ICML)*, PMLR vol. 162,
+pp. 10848–10865, 2022.
+
+[11] X. Du, Z. Fang, I. Diakonikolas, and Y. Li, "How does unlabeled data provably help
+out-of-distribution detection?," in *Proc. International Conference on Learning Representations
+(ICLR)*, 2024.
+
+[12] A. Marandon, L. Lei, D. Mary, and E. Roquain, "Adaptive novelty detection with false discovery
 rate guarantee," *Annals of Statistics*, vol. 52, no. 1, pp. 157–183, 2024.
 
-[10] S. Bates, E. Candès, L. Lei, Y. Romano, and M. Sesia, "Testing for outliers with conformal
+[13] S. Bates, E. Candès, L. Lei, Y. Romano, and M. Sesia, "Testing for outliers with conformal
 p-values," *Annals of Statistics*, vol. 51, no. 1, pp. 149–178, 2023.
 
-[11] D. Arp et al., "Dos and don'ts of machine learning in computer security," in *Proc. USENIX
+[14] D. Arp et al., "Dos and don'ts of machine learning in computer security," in *Proc. USENIX
 Security Symposium*, 2022.
 
-[12] Y. Liu and J. Xie, "Cauchy combination test: a powerful test with analytic p-value calculation
+[15] Y. Liu and J. Xie, "Cauchy combination test: a powerful test with analytic p-value calculation
 under arbitrary dependency structures," *Journal of the American Statistical Association*,
 vol. 115, no. 529, pp. 393–402, 2020.

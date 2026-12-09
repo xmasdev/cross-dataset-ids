@@ -163,11 +163,16 @@ s.text(8.9, 3.8, 3.8, 2.2, ["Benign flows of two datasets are told apart with AU
 lead(s, "What an attack looks like does not transfer. **What is unusual for this network** can be measured anywhere.")
 
 # ======================================================================= 9. papers
-s = deck.slide("Two papers this work stands on",
-               notes="Cantone and colleagues showed that every standard model falls to chance across datasets; they diagnose the problem but offer no method that works without target data. Marandon and colleagues show that a classifier separating a clean reference sample from a test sample that may contain anomalies yields a detector with a guaranteed error rate. BRACE applies that principle to a new network.")
-panel(s, 0.6, 1.9, 5.9, 3.0, "Cantone et al., IEEE Access, 2024", "Machine learning in network intrusion detection: a cross-dataset generalization study.\n\nShowed: models above 0.99 within a dataset fall to chance across datasets.\n\nLeft open: a method that works without the target's labels.")
-panel(s, 6.83, 1.9, 5.9, 3.0, "Marandon et al., Ann. Statistics, 2024", "Adaptive novelty detection with false discovery rate guarantee.\n\nShowed: a classifier that separates a clean sample from a test sample is a valid detector of what is new.\n\nWe use: this idea, on network traffic.", fill=ACC_L)
-lead(s, "We take the problem from the first and the principle from the second.")
+s = deck.slide("Three papers this work stands on",
+               notes="Cantone and colleagues showed that every standard model falls to chance across datasets, but offer no method that works without the target's labels. Blanchard, Lee and Scott proved in 2010 that a classifier separating a clean sample from an unlabelled sample is a detector of the anomalies inside it, with a false-alarm rate that can be fixed in advance. Marandon and colleagues, in 2024, are the modern form of that idea with conformal p-values, which BRACE also uses.")
+for i, (hd, body, fill) in enumerate([("The problem", ["Cantone et al., IEEE Access, 2024", "Models above 0.99 within a dataset fall to chance across datasets.", "Left open: a method that needs no target labels."], CARD),
+                                      ("The foundation", ["Blanchard, Lee, Scott, JMLR, 2010", "A classifier that separates a clean sample from an unlabelled sample detects the anomalies inside it, at a chosen false-alarm rate."], ACC_L),
+                                      ("The modern form", ["Marandon et al., Ann. Statistics, 2024", "The same idea with conformal p-values and a guaranteed error rate. BRACE uses both."], CARD)]):
+    x = 0.6 + i * 4.145; s.rect(x, 1.9, 3.84, 3.0, fill, radius=0.08)
+    s.text(x + 0.25, 2.05, 3.34, 0.35, hd, size=13, color=MUTED)
+    s.text(x + 0.25, 2.45, 3.34, 0.75, body[0], size=16, bold=True)
+    s.text(x + 0.25, 3.3, 3.34, 1.5, body[1:], size=13.5, color=INK2, gap=8)
+lead(s, "The problem from 2024, the principle from 2010, its current form from 2024. **We apply it to intrusion detection.**")
 
 # ======================================================================= 10. idea
 s = deck.slide("Change of approach: move the procedure, not the model",
@@ -198,7 +203,8 @@ s.text(0.6, 1.9, 12.13, 0.8, "alarm rate(m)  =  π · TPR(m)  +  (1 − π) · �
 s.text(0.6, 2.7, 12.13, 0.4, "π: unknown share of attacks.   α: false-alarm rate, fixed.   Only TPR(m) changes with the subset m.", size=14, color=MUTED, align="c")
 s.table(0.6, 3.5, 7.4, [["30,000 live flows, 2% attacks", "Attacks caught", "False alarms", "Total alarms"], ["Feature subset A", "300 (50%)", "1,470", "1,770"],
                         ["Feature subset B", "480 (80%)", "1,470", "**1,950**"]], [2.9, 1.5, 1.4, 1.4], size=13, row_h=0.55, head_fill=INK, alt="Worked example of the label-free fitness")
-s.text(8.3, 3.5, 4.43, 1.9, "False alarms are equal by construction, so more alarms can only mean more attacks caught.", size=15, color=INK2)
+s.text(8.3, 3.5, 4.43, 1.0, "False alarms are equal by construction, so more alarms can only mean more attacks caught.", size=15, color=INK2)
+s.text(8.3, 4.6, 4.43, 1.2, "The live traffic is the mixture (1 − π)·normal + π·attack: the model of Blanchard et al. (2010) and Du et al. (ICLR 2024).", size=13, color=MUTED)
 lead(s, "**The subset that raises the most alarms catches the most attacks.** Any metaheuristic can maximise it.")
 
 # ======================================================================= 13. headline
@@ -210,15 +216,6 @@ s.bar(0.6, 1.8, 8.2, 4.3, ["CIC-IDS-2017", "UNSW-NB15", "TON_IoT", "CSE-CIC-IDS2
 figure(s, 9.15, 1.9, 3.58, f"{min(BR):.2f}–{max(BR):.3f}", "BRACE ROC AUC, three main datasets", color=ACC, size=34)
 figure(s, 9.15, 3.75, 3.58, "≤ 0.02", "below a model given every label", size=40)
 lead(s, f"False alarms as requested: {FPR1:.1f}% at a 1% target, over 120 runs.")
-
-# ======================================================================= 14. parts
-s = deck.slide("What each part contributes",
-               notes="This is the share of attacks caught at one percent false alarms. The distance score alone is the floor. Golden jackal selection lifts it clearly. The stream classifier is the strongest single part when attacks are plentiful. BRACE combines them; the next slide shows why the combination matters.")
-s.bar(0.6, 1.8, 8.6, 4.3, D3, [("kNN, all features", KA, GREY), ("kNN + golden jackal", KS, GREY_D), ("Stream classifier", PU, "8A8F99"), ("BRACE", BT, ACC), ("Labelled ceiling", SUPT, INK)],
-      vmax=1.1, lab_size=10, gap=45, alt="Column chart: detection at 1% false alarms for each part of BRACE and the labelled ceiling")
-figure(s, 9.55, 1.9, 3.18, f"{KA[0]:.2f} → {KS[0]:.2f}", "CIC-IDS-2017 detection, all features → selected", color=ACC, size=30)
-s.text(9.55, 3.75, 3.18, 2.2, f"Selection helps in {D_SEL[1]} of {D_SEL[1] + D_SEL[2]} runs (Wilcoxon p = 1e-14).", size=14, color=INK2)
-lead(s, "Share of attacks caught at 1% false alarms. Each part adds something the others miss.")
 
 # ======================================================================= 15. rare attacks
 s = deck.slide("When attacks are rare in the live traffic",
@@ -242,7 +239,7 @@ s.bar(0.6, 1.8, 7.6, 4.35, [on[a] for a in og.index], [("Gain %", [round(float(v
       legend=False, point_colors=[ACC if a == "gjo" else GREY_D if a == "ga" else GREY for a in og.index], lab_size=10, gap=30,
       alt="Bar chart: fitness gain over all 30 features for 14 optimisers, ordered by mean rank")
 figure(s, 8.6, 1.9, 4.13, f"#{RK['gjo']} of 14", "golden jackal (2022), now BRACE's optimiser", color=ACC, size=40)
-s.text(8.6, 3.75, 4.13, 2.3, [f"Genetic algorithm ranks #{RK['ga']}.", "Swapping them changes BRACE's AUC by 0.001 (p = 0.20).", "Four other recent methods rank lower: newer is not automatically better."], size=14, color=INK2, gap=8)
+s.text(8.6, 3.75, 4.13, 2.3, [f"Genetic algorithm ranks #{RK['ga']}; swapping them changes BRACE's AUC by 0.001 (p = 0.20).", f"Selection lifts kNN detection at 1% false alarms from {KA[0]:.2f} to {KS[0]:.2f} on CIC-IDS-2017 ({D_SEL[1]} of {D_SEL[1] + D_SEL[2]} runs better).", "Newer is not automatically better: four recent methods rank lower."], size=13.5, color=INK2, gap=8)
 lead(s, "Fitness gain over using all 30 features, by mean rank. The result does not hinge on the optimiser.")
 
 # ======================================================================= 17. validation
@@ -276,6 +273,18 @@ s.text(0.6, 1.9, 6.6, 4.2, [("Supervised detectors do not transfer: 0.995 → 0.
                             ("A label-free fitness makes metaheuristic selection possible on the new network.", {"bullet": True})], size=16, gap=12)
 panel(s, 7.6, 1.9, 5.13, 1.95, "Limits", "Needs a recent clean sample (8–20% false alarms across days). Misses low-volume web and botnet attacks.", fill=CARD, size=13.5)
 panel(s, 7.6, 4.05, 5.13, 1.95, "Next", "Drift detection and automatic recalibration. Richer features. Naming attack types: ~100 labels give 72–92%.", fill=ACC_L, size=13.5)
+
+# ======================================================================= 19b. the foundation is current
+s = deck.slide("The 2010 foundation is active research today",
+               notes="A fair question is why we rely on a 2010 paper. It is the original proof of the idea, the way one uses a foundational theorem, and the same framework is still being extended at the top venues: ICML 2022, ICLR 2024 and the Annals of Statistics in 2024. What has not been done is to apply it to intrusion detection across networks, or to use it as a label-free fitness for feature selection. That is our contribution.")
+s.table(0.6, 1.85, 12.13, [["Year", "Paper", "Venue", "What it does with the clean-plus-unlabelled setting"],
+                           ["2010", "Blanchard, Lee, Scott: Semi-supervised novelty detection", "JMLR", "Proves the classifier detects the anomalies; false-alarm rate set in advance"],
+                           ["2022", "Katz-Samuels et al.: Training OOD detectors in their natural habitats", "ICML", "Deep out-of-distribution detection from labelled normal plus unlabelled wild data"],
+                           ["2024", "Du et al.: How does unlabeled data provably help OOD detection?", "ICLR", "Proves when the mixture (1 − π)·normal + π·anomaly helps"],
+                           ["2024", "Marandon et al.: Adaptive novelty detection with FDR guarantee", "Ann. Statistics", "Builds on it directly (AdaDetect), with conformal p-values"],
+                           ["2026", "This work: BRACE", "–", "**To our knowledge, first use for cross-network intrusion detection and as a label-free fitness for feature selection**"]],
+        [0.7, 4.6, 1.5, 5.3], size=12.5, row_h=0.62, head_fill=INK, bold_rows=(5,), alt="Table of recent papers working in the 2010 clean-plus-unlabelled framework")
+lead(s, "Old foundation, current research. Unlabelled traffic is abundant and free; labelled attacks are not.")
 
 # ======================================================================= 20. thanks
 s = deck.slide("Thank you", dark=True, title_size=48, ty=2.2, th=1.0, footer=False,
