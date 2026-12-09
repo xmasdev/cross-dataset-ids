@@ -84,7 +84,7 @@ datasets, measured the gap and proposed DA-MFS. Phase II began by auditing Phase
 DA-MFS gain came from an evaluation leak, rebuilt the evaluation, diagnosed the failure and
 developed BRACE.
 
-![The two phases of the project.](figures/r_journey.png){width=100%}
+![The two phases of the project.](figures/d_phases.png){width=100%}
 
 The main contributions are: (i) a leak-free cross-dataset benchmark of 13 models and 6
 adaptation methods; (ii) a diagnosis of why transfer fails; (iii) an exact audit of our own
@@ -218,7 +218,7 @@ after DA-MFS (0.508) was still below what a constant guess achieves on these dat
 And twelve features give only 4,095 subsets, small enough to evaluate every one and test the
 suspicion exactly (Figure 2).
 
-![How the mid-semester protocol leaked, and how it was corrected.](figures/r_leak.png){width=100%}
+![How the mid-semester protocol leaked, and how it was corrected.](figures/d_leak.png){width=92%}
 
 **Table 3. Problems found in Phase I and their corrections.**
 
@@ -261,7 +261,7 @@ to 0.5%. In a *different-day* variant the clean sample comes from another captur
 
 ### 7.4 BRACE
 
-![BRACE: detection on the target network without source data or attack labels.](figures/v2_pipeline.png){width=100%}
+![BRACE: detection on the target network without source data or attack labels.](figures/d_brace.png){width=96%}
 
 **Step 1 – local scale.** Each feature value is replaced by its rank among the clean sample,
 expressed as a normal score: 0 means "typical for this network", a large value means "rare here".

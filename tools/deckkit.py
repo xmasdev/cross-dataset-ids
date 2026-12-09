@@ -128,23 +128,30 @@ class Slide:
         return total
 
     # ------------------------------------------------------------------ shapes
-    def rect(self, x, y, w, h, fill, radius=0.14, line=None, name=None):
+    def rect(self, x, y, w, h, fill, radius=0.14, line=None, name=None, line_w=1.0):
         sh = self.s.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE if radius else MSO_SHAPE.RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
         if radius: sh.adjustments[0] = min(0.5, radius / min(w, h))
-        sh.fill.solid(); sh.fill.fore_color.rgb = rgb(fill); sh.shadow.inherit = False
-        if line: sh.line.color.rgb = rgb(line); sh.line.width = Pt(1)
+        if fill is None: sh.fill.background()
+        else: sh.fill.solid(); sh.fill.fore_color.rgb = rgb(fill)
+        sh.shadow.inherit = False
+        if line: sh.line.color.rgb = rgb(line); sh.line.width = Pt(line_w)
         else: sh.line.fill.background()
         if name: sh.name = name
-        self.d.rounded_rectangle([px(x), px(y), px(x + w), px(y + h)], radius=px(radius), fill=hexrgb(fill), outline=hexrgb(line) if line else None)
+        self.d.rounded_rectangle([px(x), px(y), px(x + w), px(y + h)], radius=px(radius), fill=hexrgb(fill) if fill else None,
+                                 outline=hexrgb(line) if line else None, width=max(1, round(line_w * DPI / 72)) if line else 1)
         return sh
 
-    def circle(self, x, y, dia, fill, label="", size=14, color="FFFFFF"):
+    def circle(self, x, y, dia, fill, label="", size=14, color="FFFFFF", line=None):
         sh = self.s.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(dia), Inches(dia))
-        sh.fill.solid(); sh.fill.fore_color.rgb = rgb(fill); sh.line.fill.background(); sh.shadow.inherit = False
+        if fill is None: sh.fill.background()
+        else: sh.fill.solid(); sh.fill.fore_color.rgb = rgb(fill)
+        if line: sh.line.color.rgb = rgb(line); sh.line.width = Pt(1)
+        else: sh.line.fill.background()
+        sh.shadow.inherit = False
         tf = sh.text_frame; tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0; tf.vertical_anchor = MSO_ANCHOR.MIDDLE
-        p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = label; r.font.size = Pt(size); r.font.bold = True; r.font.name = FONT; r.font.color.rgb = rgb(color)
-        self.d.ellipse([px(x), px(y), px(x + dia), px(y + dia)], fill=hexrgb(fill))
-        f = font(size, True); tw = f.getlength(label) / DPI
+        p = tf.paragraphs[0]; p.alignment = PP_ALIGN.CENTER; r = p.add_run(); r.text = label; r.font.size = Pt(size); r.font.bold = bool(fill); r.font.name = FONT; r.font.color.rgb = rgb(color)
+        self.d.ellipse([px(x), px(y), px(x + dia), px(y + dia)], fill=hexrgb(fill) if fill else None, outline=hexrgb(line) if line else None, width=2 if line else 1)
+        f = font(size, bool(fill)); tw = f.getlength(label) / DPI
         self.d.text((px(x + (dia - tw) / 2), px(y + dia / 2 - 0.6 * size / 72)), label, font=f, fill=hexrgb(color))
 
     def chevron(self, x, y, w, h, fill):
@@ -270,23 +277,30 @@ class Deck:
         self.primary, self.accent, self.ink, self.ink_dark, self.bg_dark, self.card, self.muted, self.grid, self.footer = primary, accent, ink, ink_dark, bg_dark, card, muted, grid, footer
         self.slides, self.warn = [], []
 
-    def slide(self, title, tag="", dark=False, notes="", title_size=30, footer=True, ty=0.62, th=1.0, tw=12.13):
+    def slide(self, title, tag="", dark=False, notes="", title_size=30, footer=True, ty=0.62, th=1.0, tw=12.13, tx=0.6, spacing=0, title_color=None, align="l", lh=None):
         s = self.prs.slides.add_slide(self.prs.slide_layouts[5]); sl = Slide(self, s, dark)
         if dark:
             s.background.fill.solid(); s.background.fill.fore_color.rgb = rgb(self.bg_dark)
-        t = s.shapes.title; t.left, t.top, t.width, t.height = Inches(0.6), Inches(ty), Inches(tw), Inches(th)
+        t = s.shapes.title; t.left, t.top, t.width, t.height = Inches(tx), Inches(ty), Inches(tw), Inches(th)
         tf = t.text_frame; tf.word_wrap = True; tf.auto_size = MSO_AUTO_SIZE.NONE; tf.vertical_anchor = MSO_ANCHOR.TOP
         tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
-        p = tf.paragraphs[0]; p.alignment = PP_ALIGN.LEFT; r = p.add_run(); r.text = title; r.font.size = Pt(title_size); r.font.bold = True; r.font.name = FONT
-        col = self.ink_dark if dark else self.ink; r.font.color.rgb = rgb(col)
-        lines = wrap(title, title_size, tw, True)
-        if len(lines) * LH * title_size / 72 > th + 0.03: self.warn.append(f"slide {sl.n}: title is {len(lines)} lines")
+        p = tf.paragraphs[0]; p.alignment = {"l": PP_ALIGN.LEFT, "c": PP_ALIGN.CENTER}[align]
+        if lh: p.line_spacing = lh
+        col = title_color or (self.ink_dark if dark else self.ink)
+        for k, part in enumerate(title.split("\n")):
+            if k: p.add_line_break()
+            r = p.add_run(); r.text = part; r.font.size = Pt(title_size); r.font.bold = True; r.font.name = FONT; r.font.color.rgb = rgb(col)
+            if spacing: r._r.get_or_add_rPr().set("spc", str(int(spacing * 100)))
+        lines = [l for part in title.split("\n") for l in wrap(part, title_size, tw, True)]
+        lhh = (lh or LH) * title_size / 72
+        if len(lines) * lhh > th + 0.03: self.warn.append(f"slide {sl.n}: title is {len(lines)} lines")
         yy = ty
         for ln in lines:
-            xx = 0.6
+            lw = sum(font(title_size, True).getlength(wd) + (font(title_size, True).getlength(" ") if s_ else 0) for wd, b, s_ in ln) / DPI
+            xx = tx + ((tw - lw) / 2 if align == "c" else 0)
             for wd, b, s_ in ln:
                 f = font(title_size, True); sl.d.text((px(xx), px(yy)), wd, font=f, fill=hexrgb(col)); xx += (f.getlength(wd) + (f.getlength(" ") if s_ else 0)) / DPI
-            yy += LH * title_size / 72
+            yy += lhh
         sl.title_lines = len(lines)
         if tag: sl.text(0.6, 0.3, 9, 0.25, tag, size=11, color=self.accent if not dark else "8FD3D9", bold=True, name="Section tag")
         if footer:
